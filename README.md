@@ -87,4 +87,10 @@ npm run preview
 
 `npm run data`读取`data/processed/topbench3/active_visualization.json`，将80题合并展示包校验并导出到前端`public/topbench-data.json`。原20题、新增60题和合并80题保留各自数据目录与来源哈希。重新整理命令见实验README和`report/TOPBench新增60题结果.md`；导出和前端构建均为离线操作，不会发起模型请求。
 
+## Video-MME-v2 提示词策略实验
+
+展示数据归档在 `data/processed/video-mme-v2/gpt-6.1-sol/results.json`，由首批 20 题和新增 10 题组成，按 `cases[].batch` 区分。固定 High 档，每题对比仅字幕、字幕与策略、字幕与帧、字幕与帧及策略四个条件，共 120 次作答。该实验独立展示，不纳入思考深度或不同模型的正式统计。
+
+从交付目录运行 `node app/dashboard/scripts/import-video-mme.mjs "<video_mme_v2_pilot 原始实验目录>"` 可离线重建。导入器读取两批任务定义、逐条结果和汇总，核对题目唯一性、四条件配对和判分。归档只保留题目、标签、参考答案、帧时间、作答判分与开销，不复制视频、图像、完整请求或模型推理。
+
 本实验为静态工具返回选择，真实外部工具调用数为0。完成度和泄漏由同模型在独立盲化上下文中自动评分，尚需人工抽检。新增批次每领域12题、每难度15题、每交叉单元3题，仍为平衡子集，不作1000题总体能力推断。方案与口径详见`report/TOPBench接入与可视化方案.md`，最新成绩见`report/TOPBench新增60题结果.md`。启动时的本地网络沙箱故障已单独归档，未计作模型结果。

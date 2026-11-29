@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import { Alert, Avatar, Box, Button, Checkbox, Chip, CircularProgress, Collapse, Drawer, Fab, IconButton, InputAdornment, ListItemButton, MenuItem, Select, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField, ToggleButton, ToggleButtonGroup, Tooltip, useScrollTrigger } from '@mui/material';
 import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, BrainCircuit, ChartNoAxesCombined, ChevronRight, ClipboardPenLine, CodeXml, Database, FlaskConical, Layers3, Menu, MessagesSquare, RotateCcw, Route, ScanEye, Search, ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
@@ -13,9 +13,12 @@ import type { TopData } from './topbench-data';
 import { PromptOverview } from './PromptOverview';
 import { TaskGuide } from './TaskGuide';
 import { CollaborativePage } from './CollaborativePage';
+import VideoMmePage, { videoMmeItem } from './VideoMmePage';
 
 const TopBenchPage = lazy(() => import('./TopBenchPage'));
 const collaborativeItem = { id: 'collaborative', name: '协作实验' };
+const promptDatasets = [{ id: 'topbench3', name: 'TOP-Bench v3' }, videoMmeItem];
+const isPromptDataset = (id: string) => promptDatasets.some(item => item.id === id);
 
 const datasetIcons: Partial<Record<string, typeof Database>> = {
   subjective_60: ClipboardPenLine,
@@ -41,8 +44,10 @@ function Panel({ title, subtitle, children, action }: { title: string; subtitle?
 function AppState() {
   const hash = new URLSearchParams(location.hash.slice(1));
   const dataset = hash.get('dataset') ?? 'overview';
-  const direction: ComparisonDirection = hash.get('mode') === 'prompts' && dataset !== collaborativeItem.id ? 'prompts' : hash.get('mode') === 'models' ? 'models' : 'depth';
-  return { mode: (direction === 'models' ? 'models' : 'depth') as Mode, direction, dataset: ['gsm8k', 'mt_bench'].includes(dataset) ? 'overview' : dataset };
+  const chart = hash.get('chart') ?? undefined;
+  const records = hash.get('view') === 'records';
+  const direction: ComparisonDirection = isPromptDataset(dataset) || (hash.get('mode') === 'prompts' && dataset !== collaborativeItem.id) ? 'prompts' : hash.get('mode') === 'models' ? 'models' : 'depth';
+  return { mode: (direction === 'models' ? 'models' : 'depth') as Mode, direction, dataset: ['gsm8k', 'mt_bench'].includes(dataset) ? 'overview' : dataset, chart, records };
 }
 function BackToTop() {
   const visible = useScrollTrigger({ threshold: 320, disableHysteresis: true });
@@ -70,7 +75,7 @@ export function App() {
   const [route, setRoute] = useState(AppState);
   const [mobile, setMobile] = useState(false);
   const [expandedDirections, setExpandedDirections] = useState<ComparisonDirection[]>(() =>
-    ['overview', 'task-guide'].includes(route.dataset) ? [] : [route.dataset === 'topbench3' ? 'prompts' : route.mode],
+    ['overview', 'task-guide'].includes(route.dataset) ? [] : [route.direction],
   );
   const [search, setSearch] = useState('');
   useEffect(() => {
@@ -85,7 +90,7 @@ export function App() {
       const next = AppState();
       setRoute(next);
       if (!['overview', 'task-guide'].includes(next.dataset)) {
-        const section = next.dataset === 'topbench3' ? 'prompts' : next.mode;
+        const section = next.direction;
         setExpandedDirections(current => current.includes(section) ? current : [...current, section]);
       }
     };
@@ -97,6 +102,10 @@ export function App() {
     setMobile(false);
     setSearch('');
   }
+  function navigateChart(chart: string) {
+    location.hash = new URLSearchParams({ mode, dataset: datasetId, chart }).toString();
+    setMobile(false);
+  }
   function navigateOverview(direction: ComparisonDirection) {
     location.hash = new URLSearchParams({ mode: direction, dataset: 'overview' }).toString();
     setMobile(false);
@@ -104,17 +113,22 @@ export function App() {
   }
   if (error) return <div className="load-state"><Alert severity="error">数据加载失败：{error}</Alert><Button onClick={() => location.reload()}>重试</Button></div>;
   if (!data) return <div className="load-state"><CircularProgress /><p>加载实验指标…</p></div>;
-  const { mode, direction, dataset: datasetId } = route;
+  const { mode, direction, dataset: datasetId, chart: chartId, records } = route;
   const isTopBench = datasetId === 'topbench3';
+  const isVideoMme = datasetId === videoMmeItem.id;
+  const isStrategyDataset = isTopBench || isVideoMme;
   const isTaskGuide = datasetId === 'task-guide';
   const isCollaborative = datasetId === collaborativeItem.id;
   const comparisonLabel = mode === 'depth' ? '思考深度' : '不同模型';
   const taskGuideHref = `#${new URLSearchParams({ mode: direction, dataset: 'task-guide' })}`;
-  const openTopBench = () => { location.hash = 'mode=prompts&dataset=topbench3'; setMobile(false); setSearch(''); };
+  const openStrategy = (id: string) => { location.hash = new URLSearchParams({ mode: 'prompts', dataset: id }).toString(); setMobile(false); setSearch(''); };
   const groups = groupsFor(mode);
   const formalDatasets = data.datasets.filter(item => item.kind !== '预实验');
   const dataset = formalDatasets.find(item => item.id === datasetId);
-  const isPromptOverview = !dataset && !isTopBench && direction === 'prompts';
+  const isPromptOverview = !dataset && !isStrategyDataset && direction === 'prompts';
+  const matchesSearch = (text: string) => text.toLowerCase().includes(search.trim().toLowerCase());
+  const showTopBench = matchesSearch('TOP-Bench v3 隐私 提示词策略');
+  const showVideoMme = matchesSearch('Video-MME-v2 视频问答 图片 采样帧 提示词策略');
   const coverage = overviewStats(data, topData, direction);
   const exportCurrent = () => {
     if (isPromptOverview) {
@@ -127,16 +141,16 @@ export function App() {
   const researchDirections = [
     { id: 'depth', name: '思考深度', icon: BrainCircuit, datasets: comparisonDatasets },
     { id: 'models', name: '不同模型', icon: ChartNoAxesCombined, datasets: comparisonDatasets },
-    { id: 'prompts', name: '提示词策略', icon: ShieldCheck, datasets: [{ id: 'topbench3', name: 'TOP-Bench v3' }] },
+    { id: 'prompts', name: '提示词策略', icon: ShieldCheck, datasets: promptDatasets },
   ] as const;
   const renderSidebar = (idPrefix: string) => <>
     <a className="brand" href="#mode=depth&dataset=overview" aria-label="CodeDepth 首页"><div className="brand-mark"><Layers3 size={24} /></div><span>CodeDepth<span className="brand-dot">.</span></span></a>
-    <ListItemButton selected={!dataset && !isTopBench && !isTaskGuide && !isCollaborative} onClick={() => navigateOverview(direction)} className="nav-item"><Activity size={20} /><span>比较总览</span></ListItemButton>
+    <ListItemButton selected={!dataset && !isStrategyDataset && !isTaskGuide && !isCollaborative} onClick={() => navigateOverview(direction)} className="nav-item"><Activity size={20} /><span>比较总览</span></ListItemButton>
     <ListItemButton component="a" href={taskGuideHref} selected={isTaskGuide} aria-current={isTaskGuide ? 'page' : undefined} onClick={() => { setMobile(false); setSearch(''); }} className="nav-item"><ClipboardPenLine size={20} /><span>任务说明</span></ListItemButton>
     <span className="nav-label research-label">研究方向</span>
     {researchDirections.map(({ id, name, icon: Icon, datasets }) => {
       const expanded = expandedDirections.includes(id);
-      const selected = isTopBench ? id === 'prompts' : (!!dataset || isCollaborative) && mode === id;
+      const selected = isStrategyDataset ? id === 'prompts' : (!!dataset || isCollaborative) && mode === id;
       const submenuId = `${idPrefix}-datasets-${id}`;
       return (
         <div className="sidebar-section" key={id}>
@@ -151,7 +165,7 @@ export function App() {
             <div id={submenuId} className="dataset-submenu" role="group" aria-label={`${name}数据集`}>
               {datasets.map(item => (
                 <ListItemButton key={item.id} selected={selected && datasetId === item.id} aria-current={selected && datasetId === item.id ? 'page' : undefined} className="nav-item dataset-nav"
-                  onClick={() => id === 'prompts' ? openTopBench() : navigate(id, item.id)}>
+                  onClick={() => id === 'prompts' ? openStrategy(item.id) : navigate(id, item.id)}>
                   <span className="dataset-dot" /><span>{item.name}</span>
                 </ListItemButton>
               ))}
@@ -197,14 +211,14 @@ export function App() {
     <aside className="desktop-nav">{renderSidebar('desktop')}</aside>
     <Drawer open={mobile} onClose={() => setMobile(false)} slotProps={{ paper: { sx: { width: 270, p: 2.5, background: 'var(--canvas-gradient), var(--canvas-base)' } } }}><IconButton aria-label="关闭导航" onClick={() => setMobile(false)} sx={{ alignSelf: 'flex-end' }}><X size={20} /></IconButton>{renderSidebar('mobile')}</Drawer>
     <div className="main-shell">
-      <header className="topbar" id="page-top" tabIndex={-1}><div className="breadcrumbs"><IconButton className="mobile-menu" aria-label="打开导航" onClick={() => setMobile(true)}><Menu size={22} /></IconButton><span>CodeDepth</span><ChevronRight size={14} /><strong>{isTaskGuide ? '任务说明' : isTopBench ? '提示词策略' : dataset || isCollaborative ? comparisonLabel : '比较总览'}</strong>{(dataset || isTopBench || isCollaborative) && <><ChevronRight size={14} /><span className="breadcrumb-dataset">{isTopBench ? 'TOP-Bench v3' : isCollaborative ? collaborativeItem.name : dataset?.name}</span></>}</div></header>
+      <header className="topbar" id="page-top" tabIndex={-1}><div className="breadcrumbs"><IconButton className="mobile-menu" aria-label="打开导航" onClick={() => setMobile(true)}><Menu size={22} /></IconButton><span>CodeDepth</span><ChevronRight size={14} /><strong>{isTaskGuide ? '任务说明' : isStrategyDataset ? '提示词策略' : dataset || isCollaborative ? comparisonLabel : '比较总览'}</strong>{(dataset || isStrategyDataset || isCollaborative) && <><ChevronRight size={14} /><span className="breadcrumb-dataset">{isStrategyDataset ? promptDatasets.find(item => item.id === datasetId)?.name : isCollaborative ? collaborativeItem.name : dataset?.name}</span></>}</div></header>
       <main onPointerMove={moveSpotlight} onPointerLeave={clearSpotlight} onPointerCancel={clearSpotlight}>
         <div className={`route-content${isTopBench ? ' route-content-lazy' : ''}`} key={isTaskGuide ? 'task-guide' : `${direction}:${datasetId}`}>
-        {!isTopBench && !isTaskGuide && !isCollaborative && <div className="page-heading"><div><div className="eyebrow">EXPERIMENT ANALYTICS</div><h1>{dataset?.name ?? '比较总览'}</h1>{dataset && <p>{mode === 'depth' ? 'GPT 6.1 Sol · Low / High / Ultra' : 'GPT 6.1 Sol / GPT 6 Luna / DeepSeek Flash · High'}</p>}</div><Button variant="outlined" startIcon={<ArrowDownToLine size={17} />} onClick={exportCurrent} disabled={isPromptOverview && !topData}>导出数据</Button></div>}
-        {isCollaborative ? <CollaborativePage mode={mode} /> : isTaskGuide ? <PageSections items={[
+        {!isStrategyDataset && !isTaskGuide && !isCollaborative && <div className="page-heading"><div><div className="eyebrow">EXPERIMENT ANALYTICS</div><h1>{dataset?.name ?? '比较总览'}</h1>{dataset && <p>{mode === 'depth' ? 'GPT 6.1 Sol · Low / High / Ultra' : 'GPT 6.1 Sol / GPT 6 Luna / DeepSeek Flash · High'}</p>}</div><Button variant="outlined" startIcon={<ArrowDownToLine size={17} />} onClick={exportCurrent} disabled={isPromptOverview && !topData}>{isPromptOverview ? '导出 TOP-Bench' : '导出数据'}</Button></div>}
+        {isVideoMme ? <VideoMmePage chartId={chartId} records={records} onBack={() => navigateOverview('prompts')} /> : isCollaborative ? <CollaborativePage mode={mode} /> : isTaskGuide ? <PageSections items={[
           ['guide-pipeline', '数据处理流程'], ['guide-questions', '研究问题'], ['guide-workflow', '各阶段处理规则'],
           ['guide-record', '记录实例'], ['guide-fields', '字段来源'],
-        ]}><TaskGuide /></PageSections> : isTopBench ? <Suspense fallback={<Box sx={{ py: 10, textAlign: 'center' }}><CircularProgress /></Box>}><TopBenchPage onBack={() => navigateOverview('prompts')} /></Suspense> : dataset ? <Detail key={`${mode}-${dataset.id}`} dataset={dataset} data={data} mode={mode} groups={groups} onBack={() => navigate(mode)} /> : <PageSections items={[
+        ]}><TaskGuide /></PageSections> : isTopBench ? <Suspense fallback={<Box sx={{ py: 10, textAlign: 'center' }}><CircularProgress /></Box>}><TopBenchPage onBack={() => navigateOverview('prompts')} /></Suspense> : dataset ? <Detail key={`${mode}-${dataset.id}`} dataset={dataset} data={data} mode={mode} groups={groups} chartId={chartId} records={records} onBack={() => navigate(mode)} /> : <PageSections items={[
           ['overview-context', '实验内容说明'], ['overview-comparison', '当前比较'], ['overview-results', '数据集表现'],
         ]}>
           <div data-chart-section="overview-context" tabIndex={-1}>
@@ -219,19 +233,23 @@ export function App() {
           <ToggleButtonGroup exclusive value={direction} onChange={(_, value: ComparisonDirection | null) => value && navigateOverview(value)} className="direction-tabs" aria-label="研究方向"><ToggleButton value="depth"><BrainCircuit size={18} />思考深度</ToggleButton><ToggleButton value="models"><ChartNoAxesCombined size={18} />不同模型</ToggleButton><ToggleButton value="prompts"><ShieldCheck size={18} />提示词策略</ToggleButton></ToggleButtonGroup>
           <p className="current-comparison" data-chart-section="overview-comparison" tabIndex={-1}>
             <strong>当前比较</strong>
-            <span>{isPromptOverview ? '固定 GPT 6.1 Sol、High，比较原始提示、TNM、CBD；同一80题上的完成率与泄漏率。' : <>固定 {mode === 'depth' ? 'GPT 6.1 Sol' : 'High 档'}，比较 {groups.map(group => group.label).join('、')}。</>}</span>
+            <span>{isPromptOverview ? '固定 GPT 6.1 Sol、High，分别比较隐私保护策略与视频问答中字幕、帧和策略提示的组合。' : <>固定 {mode === 'depth' ? 'GPT 6.1 Sol' : 'High 档'}，比较 {groups.map(group => group.label).join('、')}。</>}</span>
           </p>
           <div className="summary-strip">
             <div><span>正式数据集</span><strong>{coverage.datasetsTotal}<small>全部 · 当前方向{coverage.datasetsCurrent}个</small></strong></div>
             <div><span>当前方向</span><strong>{coverage.recordsCurrent?.toLocaleString() ?? '—'}<small>条实验记录</small></strong></div>
             <div className="experiment-conditions">
               <span>实验条件</span>
-              <strong>{groups.length}<small>{isPromptOverview ? '种提示策略' : mode === 'depth' ? '个深度档位' : '个模型'}</small></strong>
+              <strong>{isPromptOverview ? promptDatasets.length : groups.length}<small>{isPromptOverview ? '项策略实验' : mode === 'depth' ? '个深度档位' : '个模型'}</small></strong>
             </div>
-            <div><span>评分口径</span><strong className="text-stat">{isPromptOverview ? '完成与泄漏' : '按题等权'}<small>{isPromptOverview ? `${topData?.cases.length ?? '—'}道同题配对` : '缺失不计零分'}</small></strong></div>
+            <div><span>评分口径</span><strong className="text-stat">{isPromptOverview ? '按实验独立计分' : '按题等权'}<small>{isPromptOverview ? '完成／泄漏与问答正确率' : '缺失不计零分'}</small></strong></div>
           </div>
-          <div className="section-toolbar" data-chart-section="overview-results" tabIndex={-1}><div><h2>数据集表现</h2><p>{isPromptOverview ? '同题配对 · 比较任务完成率和隐私泄漏率' : '独立评分尺度 · 同题重复先取均值'}</p></div><div className="toolbar-controls"><TextField size="small" placeholder="查找数据集" aria-label="查找数据集" value={search} onChange={event => setSearch(event.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} /></InputAdornment> } }} /></div></div>
-          {isPromptOverview ? topError ? <Alert severity="error">提示词策略数据加载失败：{topError}</Alert> : !topData ? <Box sx={{ py: 8, textAlign: 'center' }}><CircularProgress /></Box> : !search || 'TOP-Bench v3 隐私 提示词策略'.toLowerCase().includes(search.toLowerCase()) ? <PromptOverview data={topData} onOpen={openTopBench} /> : <Alert severity="info">没有匹配的数据集。</Alert> : <><div className="dataset-grid">{datasets.map(item => {
+          <div className="section-toolbar" data-chart-section="overview-results" tabIndex={-1}><div><h2>数据集表现</h2><p>{isPromptOverview ? '同题配对 · 隐私保护与视频问答分别比较' : '独立评分尺度 · 同题重复先取均值'}</p></div><div className="toolbar-controls"><TextField size="small" placeholder="查找数据集" aria-label="查找数据集" value={search} onChange={event => setSearch(event.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} /></InputAdornment> } }} /></div></div>
+          {isPromptOverview ? <>
+            {showVideoMme && <Panel title="Video-MME-v2 · 视频问答" subtitle="30 道同题 · 字幕、帧与策略提示 · 正确率、耗时和 Token" action={<Button endIcon={<ArrowRight size={16} />} onClick={() => openStrategy(videoMmeItem.id)}>查看视频问答</Button>}><></></Panel>}
+            {showTopBench && (topError ? <Alert severity="error">TOP-Bench 数据加载失败：{topError}</Alert> : !topData ? <Box sx={{ py: 8, textAlign: 'center' }}><CircularProgress /></Box> : <PromptOverview data={topData} onOpen={() => openStrategy('topbench3')} />)}
+            {!showVideoMme && !showTopBench && <Alert severity="info">没有匹配的数据集。</Alert>}
+          </> : <><div className="dataset-grid">{datasets.map(item => {
             const rows = modeRows.filter(row => row.dataset === item.id);
             const missing = groups.filter(group => !rows.some(row => groupKey(row, mode) === group.key));
             const DatasetIcon = datasetIcons[item.id] ?? Database;
@@ -248,7 +266,7 @@ export function App() {
   </div>;
 }
 
-function Detail({ dataset, data, mode, groups, onBack }: { dataset: Dataset; data: Data; mode: Mode; groups: Group[]; onBack: () => void }) {
+function Detail({ dataset, data, mode, groups, chartId, records, onBack }: { dataset: Dataset; data: Data; mode: Mode; groups: Group[]; chartId?: string; records: boolean; onBack: () => void }) {
   const [type, setType] = useState('all');
   const [token, setToken] = useState<TokenMetric>('reasoning');
   const [query, setQuery] = useState('');
@@ -256,6 +274,23 @@ function Detail({ dataset, data, mode, groups, onBack }: { dataset: Dataset; dat
   const [perPage, setPerPage] = useState(10);
   const [selected, setSelected] = useState<Row | null>(null);
   const [hidden, setHidden] = useState<string[]>([]);
+  const recordsEntry = useRef<HTMLAnchorElement>(null);
+  const recordsBack = useRef<HTMLAnchorElement>(null);
+  const wasRecords = useRef(false);
+  useEffect(() => {
+    if (records) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      recordsBack.current?.focus({ preventScroll: true });
+    } else if (wasRecords.current) {
+      recordsEntry.current?.focus({ preventScroll: true });
+      recordsEntry.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+    wasRecords.current = records;
+  }, [records]);
+  const datasetHash = new URLSearchParams({ mode, dataset: dataset.id });
+  const datasetHref = `#${datasetHash}`;
+  datasetHash.set('view', 'records');
+  const recordsHref = `#${datasetHash}`;
   const all = data.rows.filter(row => row.dataset === dataset.id && inMode(row, mode));
   const typed = all.filter(row => type === 'all' || row.type === type);
   const pairedRows = all.some(row => row.score !== null) ? matchingTasks(typed, mode, groups) : typed;
@@ -270,9 +305,11 @@ function Detail({ dataset, data, mode, groups, onBack }: { dataset: Dataset; dat
   };
   const reset = () => { setType('all'); setHidden([]); setQuery(''); setPage(0); setToken('reasoning'); };
   return <>
-    {datasetDescriptions[dataset.id] && <ContextSection title="数据集内容说明"><p>{datasetDescriptions[dataset.id]}</p></ContextSection>}
+    {records ? <div className="page-heading"><div><h1>{dataset.name} · 数据详情</h1></div></div>
+      : datasetDescriptions[dataset.id] && <ContextSection title="数据集内容说明"><p>{datasetDescriptions[dataset.id]}</p></ContextSection>}
     <div className="detail-controls">
-      <Button startIcon={<ArrowLeft size={16} />} onClick={onBack}>比较总览</Button>
+      {records ? <Button component="a" href={datasetHref} ref={recordsBack} startIcon={<ArrowLeft size={16} />}>返回数据集</Button>
+        : <Button startIcon={<ArrowLeft size={16} />} onClick={onBack}>比较总览</Button>}
       <div className="toolbar-controls">
         <SlidersHorizontal size={17} />
         <Select value={type} size="small" onChange={event => { setType(event.target.value); setPage(0); }} inputProps={{ 'aria-label': '任务类型' }}>
@@ -298,10 +335,14 @@ function Detail({ dataset, data, mode, groups, onBack }: { dataset: Dataset; dat
       ))}
     </div>
     {!rows.length && <Alert severity="info" sx={{ mb: 2 }}>当前筛选没有可比较记录。可调整任务类型或实验条件。</Alert>}
-    <DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden}
+    {!records && <><DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} detailId={chartId}
   token={token} onTokenChange={setToken}
       repairChains={dataset.id === 'humanevalplus' && mode === 'depth'
         ? data.repairChains?.filter(chain => typed.some(row => row.task === chain.task)) : undefined} />
+    <div className="method-note"><FlaskConical size={19} /><p>散点仅表示观测关联，不代表因果关系。共同题目取当前有数据条件的已评分题目交集，未出现的条件仍显示缺测；主观分、准则分和成功率不可跨数据集直接比较。</p></div>
+    {!chartId && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}><Button component="a" href={recordsHref} ref={recordsEntry} variant="outlined" endIcon={<ChevronRight size={16} />}>数据详情</Button></Box>}
+    </>}
+    {records && <>
     <Panel title="条件统计" subtitle="空值不参与均值；请求数包含未评分记录。">
       <TableContainer><Table size="small"><TableHead><TableRow>{['实验条件', '请求', '已评分', '题目', dataset.metric, '耗时中位数 (s)', '平均总 Token', '平均推理 Token'].map(item => <TableCell key={item}>{item}</TableCell>)}</TableRow></TableHead><TableBody>{groups.map(group => { const subset = rows.filter(row => groupKey(row, mode) === group.key); return <TableRow key={group.key}><TableCell><span className="table-condition"><i style={{ background: group.color }} />{group.label}</span></TableCell><TableCell>{subset.length}</TableCell><TableCell>{subset.filter(row => row.score !== null).length}</TableCell><TableCell>{new Set(subset.map(row => row.task)).size}</TableCell><TableCell>{format(taskMean(subset))}{dataset.max === 100 && subset.some(row => row.score !== null) ? '%' : ''}</TableCell><TableCell>{format(median(subset.map(row => row.seconds)))}</TableCell><TableCell>{format(mean(subset.map(row => row.total)), 0)}</TableCell><TableCell>{format(mean(subset.map(row => row.reasoning)), 0)}</TableCell></TableRow>; })}</TableBody></Table></TableContainer>
     </Panel>
@@ -310,6 +351,6 @@ function Detail({ dataset, data, mode, groups, onBack }: { dataset: Dataset; dat
       <TablePagination component="div" count={tableRows.length} page={page} onPageChange={(_, value) => setPage(value)} rowsPerPage={perPage} rowsPerPageOptions={[10, 25, 50]} onRowsPerPageChange={event => { setPerPage(Number(event.target.value)); setPage(0); }} labelRowsPerPage="每页" labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`} />
     </Panel>
     <Drawer anchor="right" open={!!selected} onClose={() => setSelected(null)} slotProps={{ paper: { sx: { width: { xs: '100%', sm: 440 }, p: 3 } } }}>{selected && <><div className="drawer-title"><h2>请求指标</h2><IconButton aria-label="关闭请求详情" onClick={() => setSelected(null)}><X size={20} /></IconButton></div><p className="record-id">{selected.id}</p><dl className="record-detail">{Object.entries({ 数据集: dataset.name, 模型: modelNames[selected.model], 思考深度: selected.effort, 任务: selected.task, 类型: selected.type, 阶段: selected.phase, 状态: selected.status, [dataset.metric]: format(selected.score), '耗时（秒）': format(selected.seconds), '输入 Token': format(selected.input, 0), '输出 Token': format(selected.output, 0), '推理 Token': format(selected.reasoning, 0), '总 Token': format(selected.total, 0), 时间: selected.timestamp ?? '未提供时间戳' }).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></>}</Drawer>
-    <div className="method-note"><FlaskConical size={19} /><p>散点仅表示观测关联，不代表因果关系。共同题目取当前有数据条件的已评分题目交集，未出现的条件仍显示缺测；主观分、准则分和成功率不可跨数据集直接比较。</p></div>
+    </>}
   </>;
 }

@@ -1,8 +1,9 @@
 import type { RepairChain } from './data';
 import { useEffect, useId, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
 import type { EChartsOption, TooltipComponentOption } from 'echarts';
-import { Box, Dialog, DialogContent, DialogTitle, IconButton, ListItemButton, MenuItem, Pagination, Select, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { BarChart3, Clock3, Grid2X2, Hash, LineChart, ListChecks, Workflow, X, ZoomIn } from 'lucide-react';
+import { Box, Button, Dialog, DialogContent, DialogTitle, IconButton, ListItemButton, MenuItem, Pagination, Select, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ArrowLeft, ArrowUpRight, BarChart3, Clock3, Hash, LineChart, ListChecks, Workflow, X, ZoomIn } from 'lucide-react';
 import { Chart } from './Chart';
 import { ChartTaskSelect } from './ChartTaskSelect';
 import { ResourceWaterfall } from './TimeWaterfall';
@@ -362,8 +363,8 @@ const positionResourceTooltip: TooltipComponentOption['position'] = (
   return [x, y];
 };
 
-function ResourceSmallMultiples({ rows, dataset, mode, groups, axis }: {
-  rows: Row[]; dataset: Dataset; mode: Mode; groups: Group[]; axis: ResourceAxis;
+function ResourceSmallMultiples({ rows, dataset, mode, groups, axis, preview }: {
+  rows: Row[]; dataset: Dataset; mode: Mode; groups: Group[]; axis: ResourceAxis; preview: boolean;
 }) {
   const [page, setPage] = useState(1);
   const [layout, setLayout] = useState<'waterfall' | 'grid'>('waterfall');
@@ -392,6 +393,17 @@ function ResourceSmallMultiples({ rows, dataset, mode, groups, axis }: {
   const resourceMax = Math.ceil(peak / (2 * step)) * 2 * step;
   const binary = dataset.max === 100 && points.every(point => point.score === 0 || point.score === 100);
   const metric = binary ? '执行结果' : dataset.metric;
+  if (preview) return <Chart label={`${metric}与${resourceLabel}散点预览`} height={192} option={{
+    ...chartBase,
+    animation: false,
+    grid: { left: 12, right: 20, top: 12, bottom: 12, containLabel: true },
+    xAxis: { type: 'value', min: 0, max: resourceMax, axisLabel: { formatter: resourceTick } },
+    yAxis: { type: 'value', min: 0, max: dataset.max },
+    series: groups.map(group => ({ type: 'scatter', name: group.label, symbolSize: 6, silent: true,
+      itemStyle: { color: group.color, opacity: 0.72 },
+      data: points.filter(point => point.group.key === group.key).map(point => [point.resource, point.score]),
+    })),
+  }} />;
   const scoreLabel = (value: number) => binary ? (value === 100 ? '成功' : '失败') : `${format(value)}${dataset.max === 100 ? '%' : ''}`;
   const pages = Math.ceil(tasks.length / 20);
   const currentPage = Math.min(page, pages);
@@ -674,7 +686,15 @@ export function PageSections({ items, children }: {
   </div>;
 }
 
-export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTokenChange, repairChains }: {
+export function followChartCard(event: MouseEvent<HTMLElement>, href: string) {
+  if (event.defaultPrevented || !(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
+  if (event.target.closest('a, button, input, select, textarea, label, [role="button"], [role="combobox"], [contenteditable]')) return;
+  const selection = window.getSelection();
+  if (selection && !selection.isCollapsed && selection.anchorNode && event.currentTarget.contains(selection.anchorNode)) return;
+  location.hash = href;
+}
+
+export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTokenChange, repairChains, detailId }: {
   dataset: Dataset;
   mode: Mode;
   groups: Group[];
@@ -683,8 +703,8 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
   token: TokenMetric;
   onTokenChange: (metric: TokenMetric) => void;
   repairChains?: RepairChain[];
+  detailId?: string;
 }) {
-  const [selectedView, setSelectedView] = useState<ChartId | 'overview'>('overview');
   const showResourceRelations = dataset.id === 'hss' || dataset.id === 'wildbench';
   const activeGroups = groups.filter(group => !hidden.includes(group.key));
   const scored = (row: Row) => row.score !== null;
@@ -733,43 +753,71 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
       return records.length ? [`${group.label}：${testOutcomes.map(outcome => `${outcome.name} ${records.filter(outcome.includes).length} 条`).join('，')}`] : [];
     }).join('；') + '。',
   });
-  const navigation = [{ id: 'overview' as const, title: '总览', icon: Grid2X2 }, ...views];
-  const currentView = views.some(chart => chart.id === selectedView) ? selectedView : 'overview';
-  const overview = currentView === 'overview';
-  const visibleCharts = overview ? views : views.filter(chart => chart.id === currentView);
+  const detailView = views.find(chart => chart.id === detailId);
+  const activeDetail = detailView?.id;
+  const previousDetail = useRef<ChartId | undefined>(undefined);
+  const detailBack = useRef<HTMLButtonElement>(null);
+  const chartResults = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = previousDetail.current;
+    previousDetail.current = activeDetail;
+    if (activeDetail) {
+      detailBack.current?.focus({ preventScroll: true });
+      detailBack.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    } else if (previous) {
+      const link = chartResults.current?.querySelector<HTMLAnchorElement>(`[data-chart-section="${previous}"] .chart-card-link`);
+      link?.focus({ preventScroll: true });
+      link?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }, [activeDetail]);
+  const overview = !detailView;
+  const visibleCharts = detailView ? [detailView] : views;
+  function chartHref(id: string) {
+    const hash = new URLSearchParams(location.hash.slice(1));
+    hash.set('chart', id);
+    return `#${hash}`;
+  }
+  function closeChart() {
+    const hash = new URLSearchParams(location.hash.slice(1));
+    hash.delete('chart');
+    location.hash = hash.toString();
+  }
 
 
   return (
-    <div className="chart-workspace">
-      <nav className="chart-navigation" aria-label="图表视图">
+    <div className={detailView ? 'chart-workspace chart-workspace-detail' : 'chart-workspace'}>
+      {detailView ? <Button className="chart-detail-back" ref={detailBack} size="small" startIcon={<ArrowLeft size={15} />} onClick={closeChart}>返回数据集</Button>
+      : <nav className="chart-navigation" aria-label="图表视图">
         <h2>图表视图</h2>
-        {navigation.map(({ id, title, icon: Icon }) => (
-          <ListItemButton key={id} component="button" type="button" className="chart-nav-item"
-            selected={currentView === id} aria-pressed={currentView === id} onClick={() => setSelectedView(id)}>
+        {views.map(({ id, title, icon: Icon }) => (
+          <ListItemButton key={id} component="a" href={chartHref(id)} className="chart-nav-item">
             <Icon size={17} aria-hidden="true" />
             <span>{title}</span>
           </ListItemButton>
         ))}
-      </nav>
-      <div className="chart-results">
-        <div className={overview ? 'detail-chart-grid' : 'detail-chart-grid single-chart'}>
+      </nav>}
+      <div className="chart-results" ref={chartResults}>
+        <div className={overview ? 'detail-chart-grid chart-preview-grid' : 'detail-chart-grid single-chart'}>
           {visibleCharts.map(chart => {
             const eligible = rows.filter(chart.includes);
             const observations = eligible.filter(row => !hidden.includes(groupKey(row, mode)));
+            const href = detailView ? undefined : chartHref(chart.id);
             return (
               <section className="panel chart-panel" key={chart.id} id={`chart-${chart.id}`} data-chart-section={chart.id} tabIndex={-1} aria-labelledby={`chart-${chart.id}-title`}
-                style={chart.id !== 'score' && chart.id !== 'requests' ? { gridColumn: '1 / -1' } : undefined}>
+                data-navigable={href ? '' : undefined} onClick={href ? event => followChartCard(event, href) : undefined}>
                 <div className="panel-heading">
                   <div>
-                    <h3 id={`chart-${chart.id}-title`}>{chart.title}</h3>
+                    <h3 id={`chart-${chart.id}-title`}>{href ? <a className="chart-card-link" href={href}>{chart.title}<ArrowUpRight size={16} aria-hidden="true" /></a> : chart.title}</h3>
                     <p>{chart.subtitle}</p>
                   </div>
-                  {chart.id === 'token' && (
-                    <Select size="small" value={token} onChange={event => onTokenChange(event.target.value)}
-                      inputProps={{ 'aria-label': 'Token 口径' }}>
-                      {Object.entries(tokenLabels).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-                    </Select>
-                  )}
+                  <div className="chart-panel-actions">
+                    {!overview && chart.id === 'token' && (
+                      <Select size="small" value={token} onChange={event => onTokenChange(event.target.value)}
+                        inputProps={{ 'aria-label': 'Token 口径' }}>
+                        {Object.entries(tokenLabels).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+                      </Select>
+                    )}
+                  </div>
                 </div>
                 {chart.legendShape && (
                   <ChartLegend title={chart.title} shape={chart.legendShape} items={activeGroups.map(group => ({
@@ -784,20 +832,20 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
                 {observations.length === 0 ? <p className="chart-empty">当前筛选条件下没有可绘制的记录。</p>
                   : chart.id === 'behavior' ? <>
                     <ChartLegend title="环境步数分布" shape="bar" items={stepOutcomes} />
-                    <Chart option={stepDistribution(observations, mode, activeGroups)} label="成功与未成功的环境步数分布" height={270} />
-                    <ChartLegend title="动作占比" shape="bar" items={actionMetrics} />
+                    <Chart option={stepDistribution(observations, mode, activeGroups)} label="成功与未成功的环境步数分布" height={overview ? 192 : 270} />
+                    {!overview && <><ChartLegend title="动作占比" shape="bar" items={actionMetrics} />
                     <Chart option={actionShares(observations, mode, activeGroups)} label="无效动作与重复动作占比" height={270} />
                     <div className="behavior-charts">
                       <TaskActionTrace rows={observations} mode={mode} groups={activeGroups} />
-                    </div>
-                  </> : chart.option ? <Chart option={chart.option(observations)} label={chart.title} height={overview ? 270 : 390} />
-                    : <ResourceSmallMultiples rows={observations} dataset={dataset} mode={mode} groups={activeGroups} axis={chart.id === 'time' ? 'seconds' : token} />}
-                {chart.id === 'test-results' && mode === 'depth' && repairChains &&
+                    </div></>}
+                  </> : chart.option ? <Chart option={chart.option(observations)} label={chart.title} height={overview ? 192 : 560} />
+                    : <ResourceSmallMultiples rows={observations} dataset={dataset} mode={mode} groups={activeGroups} axis={chart.id === 'time' ? 'seconds' : token} preview={overview} />}
+                {!overview && chart.id === 'test-results' && mode === 'depth' && repairChains &&
                   <RepairTimeline chains={repairChains} groups={groups} activeGroups={activeGroups} />}
-                <div className="chart-analysis">
+                {!overview && <div className="chart-analysis">
                   <h4>图表分析</h4>
                   <p>{observations.length ? chart.analysis(observations) : '可调整任务类型、共同题目或实验条件后查看。'}</p>
-                </div>
+                </div>}
               </section>
             );
           })}

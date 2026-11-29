@@ -175,14 +175,33 @@ footer { margin-top: 36px; padding: 20px 0; border-top: 1px solid #e8ebee; displ
 .chart-nav-item span { flex: 1; }
 .chart-nav-item.Mui-selected { background: #e8f2fe; color: #0c44ae; font-weight: 700; }
 .chart-results { grid-column: 1; grid-row: 1; min-width: 0; container-type: inline-size; }
+.chart-workspace.chart-workspace-detail { display: block; }
+.chart-detail-back { scroll-margin-top: 76px; }
+.chart-workspace-detail .chart-results { margin-top: 12px; }
+.chart-workspace-detail .chart-panel > [role="img"] { overflow: clip; }
 .detail-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .detail-chart-grid.single-chart { grid-template-columns: minmax(0, 1fr); }
 .chart-panel[data-chart-section] { scroll-margin-top: 64px; }
 .panel { margin-bottom: 24px; }
 .detail-chart-grid .panel { margin-bottom: 0; }
 .detail-chart-grid .chart-panel > [role="img"] { margin-block-end: 16px; }
+.chart-preview-grid > .chart-panel { min-width: 0; display: flex; flex-direction: column; }
+.chart-preview-grid > .chart-panel > [role="img"] { margin-top: auto; overflow: clip; }
+.video-mme-chart-grid > [data-chart-section="score"] { grid-column: 1 / -1; }
 .chart-panel { --chart-inline-inset: 20px; }
 .chart-panel > .panel-heading { padding-inline: var(--chart-inline-inset); }
+.video-mme-heading { flex-wrap: wrap; }
+.video-mme-heading h1[tabindex="-1"]:focus { outline: none; }
+.video-mme-detail-back { margin-bottom: 8px; }
+.video-mme-chart-detail { min-width: 0; }
+.video-mme-chart-detail .chart-panel > [role="img"] { overflow: clip; }
+.chart-panel[data-navigable] { cursor: pointer; }
+.chart-card-link, .video-mme-chart-link { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
+.chart-card-link:hover, .chart-card-link:focus-visible,
+.video-mme-chart-link:hover, .video-mme-chart-link:focus-visible { text-decoration: underline; }
+.chart-panel-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.chart-panel-actions .MuiButton-root { min-height: 32px; font-size: 11px; }
+.chart-navigation > .MuiButton-root { margin: 0 4px 8px; font-size: 11px; }
 .chart-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0 var(--chart-inline-inset); list-style: none; }
 .resource-charts, .behavior-charts { padding-inline: var(--chart-inline-inset); }
 .resource-charts { padding-block-end: var(--chart-inline-inset); }
