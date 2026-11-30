@@ -13,7 +13,8 @@ import type { TopData } from './topbench-data';
 import { PromptOverview } from './PromptOverview';
 import { TaskGuide } from './TaskGuide';
 import { CollaborativePage } from './CollaborativePage';
-import VideoMmePage, { videoMmeItem } from './VideoMmePage';
+import { CollaborativeOverview } from './CollaborativeOverview';
+import VideoMmePage, { VideoMmeOverview, videoMmeItem } from './VideoMmePage';
 
 const TopBenchPage = lazy(() => import('./TopBenchPage'));
 const collaborativeItem = { id: 'collaborative', name: '协作实验' };
@@ -129,6 +130,7 @@ export function App() {
   const matchesSearch = (text: string) => text.toLowerCase().includes(search.trim().toLowerCase());
   const showTopBench = matchesSearch('TOP-Bench v3 隐私 提示词策略');
   const showVideoMme = matchesSearch('Video-MME-v2 视频问答 图片 采样帧 提示词策略');
+  const showCollaborative = matchesSearch('协作实验 collaborative10 正常协作 受扰协作');
   const coverage = overviewStats(data, topData, direction);
   const exportCurrent = () => {
     if (isPromptOverview) {
@@ -192,7 +194,7 @@ export function App() {
         const horizontal = 2 * (clientX - rect.left) / rect.width - 1;
         const vertical = 2 * (clientY - rect.top) / rect.height - 1;
         const limit = Math.max(1, Math.hypot(horizontal, vertical));
-        const tilt = surface.matches('.dataset-card, .tb-strategy-card') ? 8 : 2;
+        const tilt = 8;
         surface.style.setProperty('--tilt-x', `${-vertical * tilt / limit}deg`);
         surface.style.setProperty('--tilt-y', `${horizontal * tilt / limit}deg`);
       }
@@ -219,7 +221,7 @@ export function App() {
           ['guide-pipeline', '数据处理流程'], ['guide-questions', '研究问题'], ['guide-workflow', '各阶段处理规则'],
           ['guide-record', '记录实例'], ['guide-fields', '字段来源'],
         ]}><TaskGuide /></PageSections> : isTopBench ? <Suspense fallback={<Box sx={{ py: 10, textAlign: 'center' }}><CircularProgress /></Box>}><TopBenchPage onBack={() => navigateOverview('prompts')} /></Suspense> : dataset ? <Detail key={`${mode}-${dataset.id}`} dataset={dataset} data={data} mode={mode} groups={groups} chartId={chartId} records={records} onBack={() => navigate(mode)} /> : <PageSections items={[
-          ['overview-context', '实验内容说明'], ['overview-comparison', '当前比较'], ['overview-results', '数据集表现'],
+          ['overview-context', '实验内容说明'], ['overview-summary', '数据总览'], ['overview-results', '数据集表现'],
         ]}>
           <div data-chart-section="overview-context" tabIndex={-1}>
           <ContextSection title="实验内容说明">
@@ -231,11 +233,11 @@ export function App() {
           </ContextSection>
           </div>
           <ToggleButtonGroup exclusive value={direction} onChange={(_, value: ComparisonDirection | null) => value && navigateOverview(value)} className="direction-tabs" aria-label="研究方向"><ToggleButton value="depth"><BrainCircuit size={18} />思考深度</ToggleButton><ToggleButton value="models"><ChartNoAxesCombined size={18} />不同模型</ToggleButton><ToggleButton value="prompts"><ShieldCheck size={18} />提示词策略</ToggleButton></ToggleButtonGroup>
-          <p className="current-comparison" data-chart-section="overview-comparison" tabIndex={-1}>
+          <p className="current-comparison">
             <strong>当前比较</strong>
             <span>{isPromptOverview ? '固定 GPT 6.1 Sol、High，分别比较隐私保护策略与视频问答中字幕、帧和策略提示的组合。' : <>固定 {mode === 'depth' ? 'GPT 6.1 Sol' : 'High 档'}，比较 {groups.map(group => group.label).join('、')}。</>}</span>
           </p>
-          <div className="summary-strip">
+          <div className="summary-strip" data-chart-section="overview-summary" tabIndex={-1} aria-label="数据总览">
             <div><span>正式数据集</span><strong>{coverage.datasetsTotal}<small>全部 · 当前方向{coverage.datasetsCurrent}个</small></strong></div>
             <div><span>当前方向</span><strong>{coverage.recordsCurrent?.toLocaleString() ?? '—'}<small>条实验记录</small></strong></div>
             <div className="experiment-conditions">
@@ -245,17 +247,17 @@ export function App() {
             <div><span>评分口径</span><strong className="text-stat">{isPromptOverview ? '按实验独立计分' : '按题等权'}<small>{isPromptOverview ? '完成／泄漏与问答正确率' : '缺失不计零分'}</small></strong></div>
           </div>
           <div className="section-toolbar" data-chart-section="overview-results" tabIndex={-1}><div><h2>数据集表现</h2><p>{isPromptOverview ? '同题配对 · 隐私保护与视频问答分别比较' : '独立评分尺度 · 同题重复先取均值'}</p></div><div className="toolbar-controls"><TextField size="small" placeholder="查找数据集" aria-label="查找数据集" value={search} onChange={event => setSearch(event.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} /></InputAdornment> } }} /></div></div>
-          {isPromptOverview ? <>
-            {showVideoMme && <Panel title="Video-MME-v2 · 视频问答" subtitle="30 道同题 · 字幕、帧与策略提示 · 正确率、耗时和 Token" action={<Button endIcon={<ArrowRight size={16} />} onClick={() => openStrategy(videoMmeItem.id)}>查看视频问答</Button>}><></></Panel>}
+          {isPromptOverview ? <div className="prompt-overview-layout"><div className={`prompt-overview-grid${showVideoMme && showTopBench && topData && !topError ? '' : ' single-preview'}`}>
+            {showVideoMme && <VideoMmeOverview />}
             {showTopBench && (topError ? <Alert severity="error">TOP-Bench 数据加载失败：{topError}</Alert> : !topData ? <Box sx={{ py: 8, textAlign: 'center' }}><CircularProgress /></Box> : <PromptOverview data={topData} onOpen={() => openStrategy('topbench3')} />)}
             {!showVideoMme && !showTopBench && <Alert severity="info">没有匹配的数据集。</Alert>}
-          </> : <><div className="dataset-grid">{datasets.map(item => {
+          </div></div> : <><div className="dataset-grid">{datasets.map(item => {
             const rows = modeRows.filter(row => row.dataset === item.id);
             const missing = groups.filter(group => !rows.some(row => groupKey(row, mode) === group.key));
             const DatasetIcon = datasetIcons[item.id] ?? Database;
             return <section className="dataset-card" data-navigable key={item.id}><div className="dataset-card-heading"><div className="dataset-icon"><DatasetIcon size={20} aria-hidden="true" /></div><div><h3>{item.name}</h3><span>{item.kind} · {item.metric}{item.max === 100 ? ' (%)' : ' / 10'}</span></div><Tooltip title={`查看 ${item.name}`}><IconButton aria-label={`查看 ${item.name}`} onClick={() => navigate(mode, item.id)}><ArrowRight size={19} /></IconButton></Tooltip></div><Chart option={scoreOption(rows, item, mode, groups)} label={`${item.name}评分比较`} height={218} /><div className="dataset-card-footer"><span>{rows.filter(row => row.score !== null).length} 条有效评分 · {new Set(rows.map(row => row.task)).size} 道题</span><span className={missing.length ? 'missing-text' : 'complete-text'}>{missing.length ? `缺测 ${missing.map(group => group.label).join(' / ')}` : '条件齐全'}</span></div></section>;
-          })}</div>
-          {!datasets.length && <Alert severity="info">没有匹配的数据集。</Alert>}</>}
+          })}{showCollaborative && <CollaborativeOverview mode={mode} />}</div>
+          {!datasets.length && !showCollaborative && <Alert severity="info">没有匹配的数据集。</Alert>}</>}
           <div className="method-note"><FlaskConical size={19} /><div><strong>分析口径</strong><p>{isPromptOverview ? 'TOP-Bench使用80道不重复题目、240组实验。作答与评分产生的960次HTTP请求单独统计；自动评分尚需人工抽检。三个研究方向分别统计，不合成为总能力分。' : '正式主图排除历史、补跑、修复及辅助运行。TOP-Bench在“提示词策略”方向独立比较；不同数据集不汇总为单一能力分。HumanEval+ 和 ALFWorld 的 Sol 首轮 max 按本次实验口径归入 Ultra。'}</p></div></div>
         </PageSections>}
         </div>

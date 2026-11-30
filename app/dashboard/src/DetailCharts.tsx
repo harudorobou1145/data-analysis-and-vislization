@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import type { EChartsOption, TooltipComponentOption } from 'echarts';
 import { Box, Button, Dialog, DialogContent, DialogTitle, IconButton, ListItemButton, MenuItem, Pagination, Select, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { ArrowLeft, ArrowUpRight, BarChart3, Clock3, Hash, LineChart, ListChecks, Workflow, X, ZoomIn } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BarChart3, Clock3, Grid2X2, Hash, LineChart, ListChecks, Workflow, X, ZoomIn } from 'lucide-react';
 import { Chart } from './Chart';
 import { ChartTaskSelect } from './ChartTaskSelect';
 import { ResourceWaterfall } from './TimeWaterfall';
@@ -514,7 +514,7 @@ function requestAnalysis(rows: Row[], dataset: Dataset) {
 
 type LegendShape = 'bar' | 'line' | 'dot';
 
-function ChartLegend({ title, shape, items }: {
+export function ChartLegend({ title, shape, items }: {
   title: string;
   shape: LegendShape;
   items: readonly { name: string; color: string; count?: number }[];
@@ -686,12 +686,13 @@ export function PageSections({ items, children }: {
   </div>;
 }
 
-export function followChartCard(event: MouseEvent<HTMLElement>, href: string) {
+export function followChartCard(event: MouseEvent<HTMLElement>, destination: string | (() => void)) {
   if (event.defaultPrevented || !(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
   if (event.target.closest('a, button, input, select, textarea, label, [role="button"], [role="combobox"], [contenteditable]')) return;
   const selection = window.getSelection();
   if (selection && !selection.isCollapsed && selection.anchorNode && event.currentTarget.contains(selection.anchorNode)) return;
-  location.hash = href;
+  if (typeof destination === 'function') destination();
+  else location.hash = destination;
 }
 
 export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTokenChange, repairChains, detailId }: {
@@ -772,9 +773,10 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
   }, [activeDetail]);
   const overview = !detailView;
   const visibleCharts = detailView ? [detailView] : views;
-  function chartHref(id: string) {
+  function chartHref(id?: string) {
     const hash = new URLSearchParams(location.hash.slice(1));
-    hash.set('chart', id);
+    if (id) hash.set('chart', id);
+    else hash.delete('chart');
     return `#${hash}`;
   }
   function closeChart() {
@@ -785,18 +787,21 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
 
 
   return (
-    <div className={detailView ? 'chart-workspace chart-workspace-detail' : 'chart-workspace'}>
-      {detailView ? <Button className="chart-detail-back" ref={detailBack} size="small" startIcon={<ArrowLeft size={15} />} onClick={closeChart}>返回数据集</Button>
-      : <nav className="chart-navigation" aria-label="图表视图">
+    <div className="chart-workspace">
+      <nav className="chart-navigation" aria-label="图表视图">
         <h2>图表视图</h2>
+        <ListItemButton component="a" href={chartHref()} className="chart-nav-item" selected={overview} aria-current={overview ? 'page' : undefined}>
+          <Grid2X2 size={17} aria-hidden="true" /><span>总览</span>
+        </ListItemButton>
         {views.map(({ id, title, icon: Icon }) => (
-          <ListItemButton key={id} component="a" href={chartHref(id)} className="chart-nav-item">
+          <ListItemButton key={id} component="a" href={chartHref(id)} className="chart-nav-item" selected={activeDetail === id} aria-current={activeDetail === id ? 'page' : undefined}>
             <Icon size={17} aria-hidden="true" />
             <span>{title}</span>
           </ListItemButton>
         ))}
-      </nav>}
+      </nav>
       <div className="chart-results" ref={chartResults}>
+        {detailView && <Button className="chart-detail-back" ref={detailBack} size="small" startIcon={<ArrowLeft size={15} />} onClick={closeChart} sx={{ mb: 1.5 }}>返回数据集</Button>}
         <div className={overview ? 'detail-chart-grid chart-preview-grid' : 'detail-chart-grid single-chart'}>
           {visibleCharts.map(chart => {
             const eligible = rows.filter(chart.includes);

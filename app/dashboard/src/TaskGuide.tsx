@@ -1,11 +1,13 @@
+import { RecordFieldFlow } from './RecordFieldFlow';
+import type { FieldValues, RecordFieldMapping } from './RecordFieldFlow';
 import { Box, Typography } from '@mui/material';
 import { ArrowRight, ChartNoAxesCombined, ClipboardList, Database, Layers3, ShieldCheck } from 'lucide-react';
 
 const questions = [
-  ['推理档位', '同一道题上，Sol 的 Low、High、Ultra 在任务表现上有何差异？'],
-  ['模型差异', '固定 High 档，同题比较 Sol、Luna 与 DeepSeek Flash，哪些差异随任务类型而变化？'],
-  ['交互与修复', '代码首轮失败后，经历几轮修复才首次通过？环境交互中，动作和失败反馈如何分布？'],
-  ['提示策略', 'TOP-Bench 的原始提示、TNM、CBD 如何改变同题的完成和泄漏结果？'],
+  ['思考深度如何影响任务表现？', '在同一道题上比较 Sol 的 Low、High、Ultra，观察不同推理档位下的任务表现。'],
+  ['模型之间的差异会随任务类型变化吗？', '固定 High 档，同题比较 Sol、Luna 与 DeepSeek Flash，分别观察不同任务类型。'],
+  ['交互与修复如何改变任务结果？', '观察代码首轮失败后需要几轮修复才首次通过，以及环境交互中的动作和失败反馈如何分布。'],
+  ['提示策略如何影响完成度与隐私保护？', '在 TOP-Bench 的同题上比较原始提示、TNM、CBD，观察完成和泄漏结果的变化。'],
 ];
 
 const stages = [
@@ -28,38 +30,63 @@ const publishedExample = {
 };
 
 const cleaningCases = [
-  ['缺失或无效数值', '“没记录”不等于 0。数值字段只接受有限的非负数字，例如字符串 "120" 或负数 -1 都转为 null；有效的数字 0 则保留。'],
-  ['未评测与明确失败', '以代码任务为例，task_success 为 false 时 score 为 0；没有布尔型评测结果时 score 为 null，不按失败计算。'],
-  ['重复与阶段隔离', '导出按来源、来源条目和运行号校验唯一标识；撞号会报错，不静默覆盖。运行号不同的同题重复作答可以保留，比较时先做同题汇总；修复链独立展示。'],
+  ['缺失或无效的数值如何处理？', '“没记录”不等于 0。数值字段只接受有限的非负数字，例如字符串 "120" 或负数 -1 都转为 null；有效的数字 0 则保留。'],
+  ['未评测与明确失败有什么区别？', '以代码任务为例，task_success 为 false 时 score 为 0；没有布尔型评测结果时 score 为 null，不按失败计算。'],
+  ['重复作答与不同实验阶段如何区分？', '导出按来源、来源条目和运行号校验唯一标识；撞号会报错，不静默覆盖。运行号不同的同题重复作答可以保留，比较时先做同题汇总；修复链独立展示。'],
 ];
 
+function GuideBadge({ children }: { children: string | number }) {
+  return <span className="guide-badge" aria-hidden="true">{children}</span>;
+}
+
+const recordMappings: RecordFieldMapping[] = [
+  { title: '题号对齐', links: [{ source: 'task_id', target: 'task' }], source: { task_id: sourceExample.task_id }, rule: '题号统一为字符串，供同一数据集内的跨条件配对使用。', target: { task: publishedExample.task } },
+  { title: '档位映射', links: [{ source: 'reasoning_effort', target: 'effort' },{ source: 'reasoning_effort', target: 'rawEffort' }], source: { reasoning_effort: sourceExample.reasoning_effort }, rule: '仅对指定的 Sol 正式首轮批次将 max 映射为 ultra；原标签另存为 rawEffort。', target: { effort: publishedExample.effort, rawEffort: publishedExample.rawEffort } },
+  { title: '评分转换', links: [{ source: 'task_success', target: 'score' }], source: { task_success: sourceExample.task_success }, rule: '明确成功映射为 100，明确失败映射为 0；缺少布尔判定时保留 null。', target: { score: publishedExample.score } },
+  { title: '测试判定', links: [{ source: 'base_status', target: 'baseStatus' },{ source: 'plus_status', target: 'plusStatus' }], source: { base_status: sourceExample.base_status, plus_status: sourceExample.plus_status }, rule: '统一字段命名，保留基础测试和加强测试的独立判定。', target: { baseStatus: publishedExample.baseStatus, plusStatus: publishedExample.plusStatus } },
+  { title: 'Token 保留', links: [{ source: 'total_tokens', target: 'total' },{ source: 'reasoning_tokens', target: 'reasoning' }], source: { total_tokens: sourceExample.total_tokens, reasoning_tokens: sourceExample.reasoning_tokens }, rule: '分别保留总 Token 与推理 Token。总量不再额外加一次推理 Token。', target: { total: publishedExample.total, reasoning: publishedExample.reasoning } },
+  { title: '元数据补全', links: [{ source: 'model', target: 'model' },{ source: 'phase', target: 'phase' }], source: { model: sourceExample.model, phase: sourceExample.phase }, rule: '保留模型和阶段标签，并由数据集归属补充 dataset 字段。', target: { dataset: publishedExample.dataset, model: publishedExample.model, phase: publishedExample.phase } },
+];
+const fieldLines = (record: FieldValues) => Object.entries(record)
+  .map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
+
 function RecordExample() {
-  const codeStyle = { m: 0, mt: 1, p: 1.5, minWidth: 0, bgcolor: '#f3f6f8', color: '#24394b', borderRadius: '8px', fontSize: '.8125rem', lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } as const;
+  const answers = [
+    ['哪些记录进入正式主图？', '开放问答与 HSS 使用 formal；HumanEval+ 和 ALFWorld 使用 initial。因此 EP000 进入 HumanEval+ 首轮比较。历史预实验与修复记录不混入正式主图，TOP-Bench 按提示策略单独统计。'],
+    ...cleaningCases,
+  ];
   return <section className="glass-band" aria-labelledby="guide-record" data-chart-section="guide-record" tabIndex={-1}>
     <h2 id="guide-record">一条记录如何进入仪表盘</h2>
-    <Typography component="p" variant="body2">以 HumanEval+ 的 EP000 为例。两侧 JSON 是同一次正式首轮运行的字段节选：左侧来自已归档的运行索引，不是 API 原始响应；右侧来自仪表盘的公开指标。</Typography>
-    <Box component="figure" aria-labelledby="guide-record-caption" sx={{ mx: 0, my: 2, borderBlock: '1px solid #dce4ec', py: 2 }}>
-      <Typography component="figcaption" id="guide-record-caption" variant="subtitle2" sx={{ mb: 2 }}>图 02 · 同一条运行记录的字段对照</Typography>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 240px) minmax(0, 1fr)' }, gap: 2 }}>
-        <Box><Typography component="h3" variant="subtitle1">01 · 采集后的运行记录</Typography><Box component="pre" sx={codeStyle}><code>{JSON.stringify(sourceExample, null, 2)}</code></Box></Box>
-        <Box sx={{ minWidth: 0, borderLeft: '2px solid #acd8c4', pl: 1.5 }}>
-          <Typography component="h3" variant="subtitle1">02 · 对齐与清洗</Typography>
-          <Box component="ul" sx={{ my: 1, pl: 2.25, display: 'grid', gap: 1, fontSize: '.875rem', overflowWrap: 'anywhere' }}>
-            <li><code>task_id → task</code>：题号统一为字符串，用于跨条件配对。</li>
-            <li><code>max → ultra</code>：只对指定的 Sol 正式首轮批次映射，原值保留在 <code>rawEffort</code>。</li>
-            <li><code>true → 100</code>：把成功状态转换为百分制指标，同时保留 Base 和 Plus 判定。</li>
-            <li><code>total_tokens → total</code>：保留原始总量，不再加一次推理 Token。</li>
-          </Box>
-        </Box>
-        <Box><Typography component="h3" variant="subtitle1">03 · 前端指标</Typography><Box component="pre" sx={codeStyle}><code>{JSON.stringify(publishedExample, null, 2)}</code></Box></Box>
-      </Box>
-    </Box>
-
-    <Typography component="h3" variant="subtitle1">哪些记录进入正式主图？</Typography>
-    <Typography component="p" variant="body2">开放问答与 HSS 使用 <code>formal</code>；HumanEval+ 和 ALFWorld 使用 <code>initial</code>。因此 EP000 进入 HumanEval+ 首轮比较。历史预实验与修复记录不混入正式主图，TOP-Bench 按提示策略单独统计。</Typography>
-    <Box component="dl" sx={{ m: 0, mt: 2, '& > div': { py: 1.25, borderTop: '1px solid', borderColor: 'divider' }, '& dt': { fontWeight: 700 }, '& dd': { m: 0, mt: 0.5, color: 'text.secondary', lineHeight: 1.7 } }}>
-      {cleaningCases.map(([label, rule]) => <div key={label}><dt>{label}</dt><dd>{rule}</dd></div>)}
-    </Box>
+    <Typography component="p" variant="body2">以 HumanEval+ 的 EP000 为例，展开数据处理流程中的字段对齐与指标发布。来源是已归档的正式首轮运行索引，不是 API 原始响应；输出是同一次运行在仪表盘中的公开指标。</Typography>
+    <figure className="guide-record-figure" aria-labelledby="guide-record-caption">
+      <figcaption id="guide-record-caption"><span>图 02</span> 来源字段 → 处理规则 → 公开指标</figcaption>
+      <p className="guide-record-hint guide-code-desktop-hint">悬浮字段或连线可预览转换规则，点击可固定查看。「补充」标识表示由数据集归属增加的字段。</p>
+      <RecordFieldFlow source={sourceExample} target={publishedExample} mappings={recordMappings} />
+      <div className="guide-record-mobile">
+      <p className="guide-record-hint">每行对应同一次运行中的一组字段，按来源、规则和输出依次阅读。</p>
+      <table className="guide-field-map" aria-label="EP000 来源字段与公开指标逐项对照">
+        <thead><tr><th scope="col">来源字段</th><th scope="col">处理规则</th><th scope="col">公开指标</th></tr></thead>
+        <tbody>{recordMappings.map(({ source, rule, target }) => <tr key={Object.keys(source)[0]}>
+          <td data-label="来源字段"><code>{fieldLines(source)}</code></td>
+          <td data-label="处理规则"><span className="guide-field-rule"><ArrowRight size={16} aria-hidden="true" />{rule}</span></td>
+          <td data-label="公开指标"><code>{fieldLines(target)}</code></td>
+        </tr>)}</tbody>
+      </table>
+      <details className="guide-record-json">
+        <summary>查看两侧完整 JSON 字段节选</summary>
+        <div className="guide-json-grid">
+          <div><h3>归档运行索引</h3><pre><code>{JSON.stringify(sourceExample, null, 2)}</code></pre></div>
+          <div><h3>仪表盘公开指标</h3><pre><code>{JSON.stringify(publishedExample, null, 2)}</code></pre></div>
+        </div>
+      </details>
+      </div>
+    </figure>
+    <div className="guide-faq" aria-label="数据处理常见问题">
+      {answers.map(([question, answer]) => <div className="guide-qa-item" key={question}>
+        <h3 className="guide-qa-question"><GuideBadge>Q</GuideBadge><span>{question}</span></h3>
+        <div className="guide-qa-answer"><GuideBadge>A</GuideBadge><p>{answer}</p></div>
+      </div>)}
+    </div>
   </section>;
 }
 
@@ -87,18 +114,22 @@ export function TaskGuide() {
 
     <section className="glass-band" aria-labelledby="guide-questions" data-chart-section="guide-questions" tabIndex={-1}>
       <h2 id="guide-questions">研究问题</h2>
-      <Box component="ol" sx={{ m: 0, pl: 3, display: 'grid', gap: 1.5 }}>
-        {questions.map(([title, question]) => <li key={title}><strong>{title}</strong><Typography component="p" variant="body2">{question}</Typography></li>)}
-      </Box>
+      <ol className="guide-numbered-list" role="list">
+        {questions.map(([title, question], index) => <li key={title}>
+          <GuideBadge>{index + 1}</GuideBadge>
+          <div><h3>{title}</h3><Typography component="p" variant="body2">{question}</Typography></div>
+        </li>)}
+      </ol>
     </section>
 
     <section className="glass-band" aria-labelledby="guide-workflow" data-chart-section="guide-workflow" tabIndex={-1}>
       <h2 id="guide-workflow">各阶段处理规则</h2>
-      <Box component="ol" sx={{ m: 0, pl: 3, display: 'grid', gap: 1.5 }}>
-        {stages.map(({ title, text }) => <li key={title}>
-          <Typography component="h3" variant="subtitle1">{title}</Typography><Typography component="p" variant="body2">{text}</Typography>
+      <ol className="guide-numbered-list" role="list">
+        {stages.map(({ title, text }, index) => <li key={title}>
+          <GuideBadge>{index + 1}</GuideBadge>
+          <div><h3>{title}</h3><Typography component="p" variant="body2">{text}</Typography></div>
         </li>)}
-      </Box>
+      </ol>
     </section>
 
     <RecordExample />
