@@ -21,8 +21,8 @@ import VideoMmePage, { VideoMmeOverview, videoMmeItem } from './VideoMmePage';
 
 const TopBenchPage = lazy(() => import('./TopBenchPage'));
 const collaborativeItem = { id: 'collaborative', name: '协作实验' };
-const promptDatasets = [{ id: 'topbench3', name: 'TOP-Bench v3' }, videoMmeItem, languageItem, arxivMathItem];
-const isPromptDataset = (id: string) => promptDatasets.some(item => item.id === id);
+const promptDatasets = [{ id: 'topbench3', name: 'TOP-Bench v3' }, videoMmeItem, arxivMathItem];
+const isPromptDataset = (id: string) => id === languageItem.id || promptDatasets.some(item => item.id === id);
 
 const datasetIcons: Partial<Record<string, typeof Database>> = {
   subjective_60: ClipboardPenLine,
@@ -136,8 +136,7 @@ export function App() {
   const matchesSearch = (text: string) => text.toLowerCase().includes(search.trim().toLowerCase());
   const showTopBench = matchesSearch('TOP-Bench v3 隐私 提示词策略');
   const showVideoMme = matchesSearch('Video-MME-v2 视频问答 图片 采样帧 提示词策略');
-  const showLanguage = matchesSearch('中英提示词对照 中文 英文 语言');
-  const showArxivMath = matchesSearch('ArXivMath 中英日提示词对照 中文 英文 日语 语言');
+  const showArxivMath = matchesSearch('ArXivMath 语言对照 中日英 中英日 中英 中文 日语 英文');
   const showDuel = mode === 'models' && matchesSearch('模型对战 五子棋');
   const showCollaborative = matchesSearch('协作实验 collaborative10 正常协作 受扰协作');
   const coverage = overviewStats(data, topData, direction);
@@ -222,11 +221,11 @@ export function App() {
     <aside className="desktop-nav">{renderSidebar('desktop')}</aside>
     <Drawer open={mobile} onClose={() => setMobile(false)} slotProps={{ paper: { sx: { width: 270, p: 2.5, background: 'var(--canvas-gradient), var(--canvas-base)' } } }}><IconButton aria-label="关闭导航" onClick={() => setMobile(false)} sx={{ alignSelf: 'flex-end' }}><X size={20} /></IconButton>{renderSidebar('mobile')}</Drawer>
     <div className="main-shell">
-      <header className="topbar" id="page-top" tabIndex={-1}><div className="breadcrumbs"><IconButton className="mobile-menu" aria-label="打开导航" onClick={() => setMobile(true)}><Menu size={22} /></IconButton><span>CodeDepth</span><ChevronRight size={14} /><strong>{isTaskGuide ? '任务说明' : isStrategyDataset ? '提示词策略' : dataset || isCollaborative || isDuel ? comparisonLabel : '比较总览'}</strong>{(dataset || isStrategyDataset || isCollaborative || isDuel) && <><ChevronRight size={14} /><span className="breadcrumb-dataset">{isStrategyDataset ? promptDatasets.find(item => item.id === datasetId)?.name : isCollaborative ? collaborativeItem.name : isDuel ? duelItem.name : dataset?.name}</span></>}</div></header>
+      <header className="topbar" id="page-top" tabIndex={-1}><div className="breadcrumbs"><IconButton className="mobile-menu" aria-label="打开导航" onClick={() => setMobile(true)}><Menu size={22} /></IconButton><span>CodeDepth</span><ChevronRight size={14} /><strong>{isTaskGuide ? '任务说明' : isStrategyDataset ? '提示词策略' : dataset || isCollaborative || isDuel ? comparisonLabel : '比较总览'}</strong>{(dataset || isStrategyDataset || isCollaborative || isDuel) && <><ChevronRight size={14} /><span className="breadcrumb-dataset">{isLanguage ? languageItem.name : isStrategyDataset ? promptDatasets.find(item => item.id === datasetId)?.name : isCollaborative ? collaborativeItem.name : isDuel ? duelItem.name : dataset?.name}</span></>}</div></header>
       <main onPointerMove={moveSpotlight} onPointerLeave={clearSpotlight} onPointerCancel={clearSpotlight}>
         <div className={`route-content${isTopBench ? ' route-content-lazy' : ''}`} key={isTaskGuide ? 'task-guide' : `${direction}:${datasetId}`}>
         {!isStrategyDataset && !isTaskGuide && !isCollaborative && !isDuel && <div className="page-heading"><div><div className="eyebrow">EXPERIMENT ANALYTICS</div><h1>{dataset?.name ?? '比较总览'}</h1>{dataset && <p>{mode === 'depth' ? 'GPT 6.1 Sol · Low / High / Ultra' : 'GPT 6.1 Sol / GPT 6 Luna / DeepSeek Flash · High'}</p>}</div><Button variant="outlined" startIcon={<ArrowDownToLine size={17} />} onClick={exportCurrent} disabled={isPromptOverview && !topData}>{isPromptOverview ? '导出 TOP-Bench' : '导出数据'}</Button></div>}
-        {isArxivMath ? <ArxivMathPilot onBack={() => navigateOverview('prompts')} /> : isLanguage ? <LanguagePilot onBack={() => navigateOverview('prompts')} /> : isDuel ? <ModelDuel onBack={() => navigateOverview('models')} /> : isVideoMme ? <VideoMmePage chartId={chartId} records={records} onBack={() => navigateOverview('prompts')} /> : isCollaborative ? <CollaborativePage mode={mode} /> : isTaskGuide ? <PageSections items={[
+        {isArxivMath ? <ArxivMathPilot records={records} onBack={() => navigateOverview('prompts')} /> : isLanguage ? <LanguagePilot onBack={() => navigateOverview('prompts')} /> : isDuel ? <ModelDuel onBack={() => navigateOverview('models')} /> : isVideoMme ? <VideoMmePage chartId={chartId} records={records} onBack={() => navigateOverview('prompts')} /> : isCollaborative ? <CollaborativePage mode={mode} /> : isTaskGuide ? <PageSections items={[
           ['guide-pipeline', '数据处理流程'], ['guide-record', '记录实例'], ['guide-video', '示意视频'],
           ['guide-questions', '研究问题'], ['guide-workflow', '各阶段处理规则'], ['guide-fields', '字段来源'],
         ]}><TaskGuide /></PageSections> : isTopBench ? <Suspense fallback={<Box sx={{ py: 10, textAlign: 'center' }}><CircularProgress /></Box>}><TopBenchPage onBack={() => navigateOverview('prompts')} /></Suspense> : dataset ? <Detail key={`${mode}-${dataset.id}`} dataset={dataset} data={data} mode={mode} groups={groups} chartId={chartId} records={records} onBack={() => navigate(mode)} /> : <PageSections items={[
@@ -255,13 +254,12 @@ export function App() {
             </div>
             <div><span>评分口径</span><strong className="text-stat">{isPromptOverview ? '按实验独立计分' : '按题等权'}<small>{isPromptOverview ? '完成／泄漏与问答正确率' : '缺失不计零分'}</small></strong></div>
           </div>
-          <div className="section-toolbar" data-chart-section="overview-results" tabIndex={-1}><div><h2>数据集表现</h2><p>{isPromptOverview ? '同题配对 · 隐私保护与视频问答分别比较' : '独立评分尺度 · 同题重复先取均值'}</p></div><div className="toolbar-controls"><TextField size="small" placeholder="查找数据集" aria-label="查找数据集" value={search} onChange={event => setSearch(event.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} /></InputAdornment> } }} /></div></div>
+          <div className="section-toolbar" data-chart-section="overview-results" tabIndex={-1}><div><h2>数据集表现</h2><p>{isPromptOverview ? '同题配对 · 隐私保护、视频问答和语言对照' : '独立评分尺度 · 同题重复先取均值'}</p></div><div className="toolbar-controls"><TextField size="small" placeholder="查找数据集" aria-label="查找数据集" value={search} onChange={event => setSearch(event.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} /></InputAdornment> } }} /></div></div>
           {isPromptOverview ? <div className="prompt-overview-layout"><div className={`prompt-overview-grid${showVideoMme && showTopBench && topData && !topError ? '' : ' single-preview'}`}>
             {showVideoMme && <VideoMmeOverview />}
             {showTopBench && (topError ? <Alert severity="error">TOP-Bench 数据加载失败：{topError}</Alert> : !topData ? <Box sx={{ py: 8, textAlign: 'center' }}><CircularProgress /></Box> : <PromptOverview data={topData} onOpen={() => openStrategy('topbench3')} />)}
-            {showLanguage && <Panel title="中英提示词对照" subtitle="同题双语 · 固定模型和档位 · 小样本试验" action={<Button endIcon={<ArrowRight size={16} />} onClick={() => openStrategy(languageItem.id)}>查看语言对照</Button>}><></></Panel>}
-            {showArxivMath && <Panel title="ArXivMath 中英日提示词对照" subtitle="研究级数学 · 同题三语 · 固定模型和档位" action={<Button endIcon={<ArrowRight size={16} />} onClick={() => openStrategy(arxivMathItem.id)}>查看三语对照</Button>}><></></Panel>}
-            {!showArxivMath && !showLanguage && !showVideoMme && !showTopBench && <Alert severity="info">没有匹配的数据集。</Alert>}
+            {showArxivMath && <Panel title="语言对照 · ArXivMath" subtitle="中文、日语、英文 · 同题比较正确率、耗时和 Token" action={<Button endIcon={<ArrowRight size={16} />} onClick={() => openStrategy(arxivMathItem.id)}>查看语言对照</Button>}><></></Panel>}
+            {!showArxivMath && !showVideoMme && !showTopBench && <Alert severity="info">没有匹配的数据集。</Alert>}
           </div></div> : <><div className="dataset-grid">{datasets.map(item => {
             const rows = modeRows.filter(row => row.dataset === item.id);
             const missing = groups.filter(group => !rows.some(row => groupKey(row, mode) === group.key));

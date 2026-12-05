@@ -1,87 +1,293 @@
-import { useState } from 'react';
-import { Alert, Box, Button, Chip, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { ArrowLeft } from 'lucide-react';
-import { median } from './data';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Box, Button, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ArrowLeft, ArrowUpRight, ChevronRight, Clock3, Layers3 } from 'lucide-react';
+import type { EChartsOption } from 'echarts';
+import { Chart } from './Chart';
+import { format, median } from './data';
 
-export const arxivMathItem = { id: 'arxivmath-trilingual', name: '中英日提示词对照' };
+export const arxivMathItem = { id: 'arxivmath-trilingual', name: '语言对照' };
 
-const languages = [['zh', '中文'], ['en', '英文'], ['ja', '日语']] as const;
-type Language = typeof languages[number][0];
-const seconds = (value: number | null) => value == null ? '未记录' : `${value.toFixed(1)} 秒`;
-const verdict = (value: boolean | null, answer: string | null) =>
-  value === null ? answer === null ? '缺测' : '待判分' : value ? '正确' : '错误';
-
-type Response = { answer: string | null; correct: boolean | null; seconds: number | null; note: string };
-type PilotResults = { answer_count: number; planned_count: number; cases: {
-  id: number; source: string; reference: string; prompts: Record<Language, string>; responses: Record<Language, Response>;
-}[] };
+const languages = [
+  { key: 'zh', label: '中文', color: '#1757aa', tint: '#eaf2fd' },
+  { key: 'ja', label: '日语', color: '#087167', tint: '#e5f5f0' },
+  { key: 'en', label: '英文', color: '#69429a', tint: '#f1e9fa' },
+] as const;
+const tokenOptions = [
+  ['total', '总量'], ['input', '输入'], ['output', '输出'],
+] as const;
+type Language = typeof languages[number]['key'];
+type TokenMetric = typeof tokenOptions[number][0];
+type Metric = 'seconds' | TokenMetric;
+type Response = {
+  answer: string | null;
+  correct: boolean | null;
+  seconds: number | null;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  request_id?: string;
+  note: string;
+};
+type Task = {
+  id: number;
+  source: string;
+  reference: string;
+  prompts: Record<Language, string>;
+  responses: Record<Language, Response>;
+};
+type PilotResults = { answer_count: number; planned_count: number; cases: Task[] };
 const result = import.meta.glob<PilotResults>('./arxivmath-trilingual-results.json', { eager: true, import: 'default' })['./arxivmath-trilingual-results.json'];
 
-export function ArxivMathPilot({ onBack }: { onBack: () => void }) {
-  return result?.cases.length ? <ArxivMathResults result={result} onBack={onBack} /> : <>
-    <div className="page-heading"><h1>中英日提示词对照</h1><Button onClick={onBack}>返回提示词策略</Button></div>
+const overviewHref = `#${new URLSearchParams({ mode: 'prompts', dataset: arxivMathItem.id })}`;
+const recordsHref = `${overviewHref}&view=records`;
+const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+
+function metricValue(row: Response, metric: Metric): number | null {
+  const input = row.input_tokens ?? null;
+  const output = row.output_tokens ?? null;
+  if (metric === 'seconds') return row.seconds;
+  if (metric === 'input') return input;
+  if (metric === 'output') return output;
+  return input == null || output == null ? null : input + output;
+}
+
+function metricLabel(value: number | null, metric: Metric) {
+  if (value === null) return '缺测';
+  return metric === 'seconds' ? `${format(value, 1)} 秒` : `${format(value, 0)} Token`;
+}
+
+function verdict({ correct, answer }: Response) {
+  if (correct !== null) return correct ? '正确' : '错误';
+  return answer === null ? '缺测' : '待判分';
+}
+
+function ResourceChart({ cases, metric, title }: { cases: Task[]; metric: Metric; title: string }) {
+  const rows = cases.map(task => ({
+    id: String(task.id),
+    values: languages.map(({ key }) => metricValue(task.responses[key], metric)),
+  }));
+  const matched = rows.filter(row => row.values.every(value => value !== null));
+  const isTime = metric === 'seconds';
+  const unit = isTime ? '秒' : 'Token';
+  const option: EChartsOption = {
+    aria: { enabled: true },
+    animationDuration: 400,
+    grid: { left: 8, right: 18, top: 22, bottom: 34, containLabel: true },
+    color: languages.map(({ color }) => color),
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(23,87,170,0.06)' } },
+      valueFormatter: value => value == null || value === '-' ? '缺测' : metricLabel(Number(value), metric),
+    },
+    xAxis: {
+      type: 'category',
+      name: '题号',
+      nameLocation: 'middle',
+      nameGap: 28,
+      nameTextStyle: { color: '#506178' },
+      data: rows.map(row => row.id),
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: '#aab9c9' } },
+      axisLabel: { interval: 0, color: '#435469', fontSize: 11 },
+    },
+    yAxis: {
+      type: 'value',
+      min: 0,
+      name: unit,
+      nameTextStyle: { color: '#506178' },
+      splitNumber: 4,
+      axisLabel: { color: '#435469', formatter: value => isTime ? format(Number(value), 0) : compact.format(Number(value)) },
+      splitLine: { lineStyle: { color: '#d9e2ed', type: 'dashed' } },
+    },
+    series: languages.map(({ label, color }, index) => ({
+      name: label,
+      type: 'bar',
+      barMaxWidth: 18,
+      itemStyle: { color, borderRadius: [3, 3, 0, 0] },
+      emphasis: { focus: 'series' },
+      data: rows.map(row => row.values[index]),
+    })),
+  };
+
+  return <Box>
+    <Chart option={option} label={`${title}，按题号比较中文、日语和英文`} height={254} />
+    <Box sx={{ mx: { xs: 1, sm: 2 }, p: 1.25, borderRadius: 1.25, bgcolor: '#f1f5fa' }}>
+      <Box sx={{ color: 'text.secondary', fontSize: '0.75rem', mb: 0.75 }}>三语均有记录的 {matched.length} 题 · 中位数</Box>
+      <Box sx={{ display: 'flex', gap: '4px 16px', flexWrap: 'wrap', fontSize: '0.8rem' }}>
+        {languages.map(({ key, label, color }, index) =>
+          <Box key={key} component="span" sx={{ color, fontVariantNumeric: 'tabular-nums' }}>
+            {label} <strong>{metricLabel(median(matched.map(row => row.values[index])), metric)}</strong>
+          </Box>
+        )}
+      </Box>
+    </Box>
+  </Box>;
+}
+
+function LanguageOverview({ result, entry }: { result: PilotResults; entry: React.Ref<HTMLAnchorElement> }) {
+  const [token, setToken] = useState<TokenMetric>('total');
+  const tokenName = tokenOptions.find(([key]) => key === token)?.[1];
+  const matchedScores = result.cases.filter(task => languages.every(({ key }) => task.responses[key].correct !== null));
+  const changes = matchedScores.filter(task => new Set(languages.map(({ key }) => task.responses[key].correct)).size > 1);
+
+  return <>
+    <Box component="section" className="panel chart-panel" aria-labelledby="language-comparison-title"
+      sx={{ background: 'linear-gradient(140deg, #f8fbff 0%, #ffffff 50%, #f6fbfa 100%)' }}>
+      <div className="panel-heading">
+        <div>
+          <h2 id="language-comparison-title">中日英同题对照</h2>
+          <p>{result.cases.length} 道题 · 已回收 {result.answer_count}/{result.planned_count} 次作答 · {changes.length} 道同题的判分随语言变化</p>
+        </div>
+      </div>
+      <Box sx={{ px: 'var(--chart-inline-inset)', pb: 2.5 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 0.75, sm: 1.5 }, mb: 2.5 }}
+          role="group" aria-label={`三语均已判分的 ${matchedScores.length} 题正确数`}>
+          {languages.map(({ key, label, color, tint }) => <Box key={key}
+            sx={{ p: { xs: 1, sm: 1.5 }, minWidth: 0, borderRadius: 1.5, border: '1px solid', borderColor: tint, bgcolor: tint }}>
+            <Box sx={{ display: 'flex', gap: 0.75, alignItems: 'center', color, fontSize: '0.8rem', fontWeight: 700 }}>
+              <Box aria-hidden="true" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color }} />
+              {label}
+            </Box>
+            <Box sx={{ mt: 0.5, color, fontWeight: 700, fontSize: { xs: '1.15rem', sm: '1.4rem' }, fontVariantNumeric: 'tabular-nums' }}>
+              {matchedScores.filter(task => task.responses[key].correct).length}/{matchedScores.length}
+            </Box>
+            <Box sx={{ color: 'text.secondary', fontSize: '0.72rem' }}>同题答对数</Box>
+          </Box>)}
+        </Box>
+
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }, gap: 1.75 }}>
+          <Box sx={chartCard}>
+            <Box sx={chartHeading}>
+              <Box component="h3" sx={chartTitle}><Clock3 size={17} aria-hidden="true" />逐题作答耗时</Box>
+            </Box>
+            <ResourceChart cases={result.cases} metric="seconds" title="逐题作答耗时" />
+          </Box>
+          <Box sx={chartCard}>
+            <Box sx={chartHeading}>
+              <Box component="h3" sx={chartTitle}><Layers3 size={17} aria-hidden="true" />逐题 Token 消耗</Box>
+              <ToggleButtonGroup size="small" exclusive value={token} aria-label="Token 统计口径"
+                onChange={(_, value: TokenMetric | null) => { if (value) setToken(value); }}>
+                {tokenOptions.map(([key, label]) => <ToggleButton key={key} value={key}
+                  sx={{ px: 1, py: 0.4, fontSize: '0.75rem' }}>{label}</ToggleButton>)}
+              </ToggleButtonGroup>
+            </Box>
+            <ResourceChart cases={result.cases} metric={token} title={`逐题 Token 消耗（${tokenName}）`} />
+          </Box>
+        </Box>
+        <Box component="p" sx={{ m: 0, mt: 1.5, fontSize: '0.75rem', color: 'text.secondary' }}>
+          每种提示语言独立作答。缺测留空，总 Token 为接口记录的输入与输出之和。
+        </Box>
+      </Box>
+    </Box>
+    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+      <Button component="a" href={recordsHref} ref={entry} variant="outlined" endIcon={<ChevronRight size={16} />}>数据详情</Button>
+    </Box>
+  </>;
+}
+
+const chartCard = { minWidth: 0, p: { xs: 0.75, sm: 1.25 }, pb: 1.25, bgcolor: '#fff', border: '1px solid #dee7f0', borderRadius: 1.5 };
+const chartHeading = { display: 'flex', gap: 1, alignItems: 'center', justifyContent: 'space-between',
+  flexWrap: 'wrap', px: { xs: 1, sm: 2 }, minHeight: 40 };
+const chartTitle = { display: 'flex', gap: 0.75, alignItems: 'center', fontSize: '0.95rem', color: '#263952', m: 0 };
+
+function LanguageRecords({ result }: { result: PilotResults }) {
+  const [selectedId, setSelectedId] = useState(result.cases[0].id);
+  const [language, setLanguage] = useState<Language>('zh');
+  const selected = result.cases.find(task => task.id === selectedId) ?? result.cases[0];
+  const row = selected.responses[language];
+
+  return <>
+    <section className="panel chart-panel" aria-labelledby="language-records-title">
+      <div className="panel-heading">
+        <div><h2 id="language-records-title">逐题判分</h2><p>点击题号查看原题、作答与 Token 明细。</p></div>
+      </div>
+      <TableContainer sx={{ px: 'var(--chart-inline-inset)', pb: 2 }}>
+        <Table size="small" aria-label="按题比较中日英作答" sx={{ '& th, & td': { px: { xs: 0.5, sm: 2 } } }}>
+          <TableHead><TableRow>
+            <TableCell>题号</TableCell>
+            {languages.map(({ key, label }) => <TableCell key={key} align="center">{label}</TableCell>)}
+          </TableRow></TableHead>
+          <TableBody>{result.cases.map(task => <TableRow key={task.id} selected={task.id === selected.id}>
+            <TableCell><Button size="small" aria-pressed={task.id === selected.id}
+              onClick={() => setSelectedId(task.id)}>第 {task.id} 题</Button></TableCell>
+            {languages.map(({ key }) => {
+              const response = task.responses[key];
+              return <TableCell key={key} align="center">
+                <Chip size="small" variant="outlined" color={response.correct === null ? 'default' : response.correct ? 'success' : 'error'}
+                  label={verdict(response)} />
+              </TableCell>;
+            })}
+          </TableRow>)}</TableBody>
+        </Table>
+      </TableContainer>
+    </section>
+    <section className="panel chart-panel" aria-labelledby="language-question-title">
+      <div className="panel-heading">
+        <div><h2 id="language-question-title">第 {selected.id} 题</h2>
+          <Button size="small" component="a" href={`https://arxiv.org/abs/${selected.source}`} target="_blank"
+            rel="noreferrer" endIcon={<ArrowUpRight size={14} />}>来源论文</Button>
+        </div>
+        <ToggleButtonGroup size="small" exclusive value={language} aria-label="显示的语言"
+          onChange={(_, key: Language | null) => { if (key) setLanguage(key); }}>
+          {languages.map(({ key, label }) => <ToggleButton key={key} value={key}>{label}</ToggleButton>)}
+        </ToggleButtonGroup>
+      </div>
+      <Box sx={{ px: 'var(--chart-inline-inset)', pb: 2.5 }}>
+        <Box lang={language} sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.65, mb: 2 }}>{selected.prompts[language]}</Box>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2,minmax(0,1fr))' }, gap: 1.5 }}>
+          {([['模型作答', row.answer ?? '缺测'], ['题库参考答案', selected.reference]] as const).map(([label, answer]) =>
+            <Box key={label} sx={{ bgcolor: '#f3f6fa', p: 1.5, borderRadius: 1 }}>
+              <strong>{label}</strong><Box sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{answer}</Box>
+            </Box>
+          )}
+        </Box>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 2 }}>
+          <Chip size="small" label={verdict(row)} />
+          <Chip size="small" label={`耗时 ${metricLabel(row.seconds, 'seconds')}`} />
+          {tokenOptions.map(([key, label]) => <Chip size="small" key={key} label={`${label} ${metricLabel(metricValue(row, key), key)}`} />)}
+        </Box>
+        {row.note && <Box sx={{ mt: 1.5, color: 'text.secondary' }}>{row.note}</Box>}
+        {row.request_id && <Box sx={{ mt: 0.75, fontSize: '0.75rem', color: 'text.secondary', overflowWrap: 'anywhere' }}>
+          请求编号 {row.request_id}
+        </Box>}
+      </Box>
+    </section>
+  </>;
+}
+
+export function ArxivMathPilot({ records, onBack }: { records: boolean; onBack: () => void }) {
+  return result?.cases.length ? <ArxivMathResults result={result} records={records} onBack={onBack} /> : <>
+    <div className="page-heading">
+      <h1>语言对照</h1>
+      <Button startIcon={<ArrowLeft size={17} />} onClick={onBack}>返回提示词策略</Button>
+    </div>
     <Alert severity="info">此工作区尚未导入三语作答数据。</Alert>
   </>;
 }
 
-function ArxivMathResults({ result, onBack }: { result: PilotResults; onBack: () => void }) {
-  const [selectedId, setSelectedId] = useState(result.cases[0].id);
-  const [language, setLanguage] = useState<Language>('zh');
-  const selected = result.cases.find(task => task.id === selectedId) ?? result.cases[0];
-  const selectedRow = selected.responses[language];
-  const paired = result.cases.filter(task => languages.every(([key]) => task.responses[key].correct !== null));
-  const changes = paired.filter(task => new Set(languages.map(([key]) => task.responses[key].correct)).size > 1);
+function ArxivMathResults({ result, records, onBack }: { result: PilotResults; records: boolean; onBack: () => void }) {
+  const back = useRef<HTMLAnchorElement>(null);
+  const entry = useRef<HTMLAnchorElement>(null);
+  const lastView = useRef(records);
+
+  useEffect(() => {
+    if (records) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      back.current?.focus({ preventScroll: true });
+    } else if (lastView.current) {
+      entry.current?.focus({ preventScroll: true });
+      entry.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+    lastView.current = records;
+  }, [records]);
 
   return <>
     <div className="page-heading">
-      <div><h1>中英日提示词对照</h1><p>ArXivMath 2026 年 9 月版 · GPT 6.1 Sol High</p></div>
-      <Button startIcon={<ArrowLeft size={17} />} onClick={onBack}>返回提示词策略</Button>
+      <div><h1>{records ? '语言对照 · 数据详情' : '语言对照'}</h1><p>ArXivMath 2026 年 9 月版 · GPT 6.1 Sol High</p></div>
+      {records
+        ? <Button component="a" href={overviewHref} ref={back} startIcon={<ArrowLeft size={17} />}>返回语言对照</Button>
+        : <Button startIcon={<ArrowLeft size={17} />} onClick={onBack}>返回提示词策略</Button>}
     </div>
-    <section className="panel">
-      <div className="panel-heading">
-        <div><h3>三语同题结果</h3><p>英文原题配助手翻译的简体中文和日语。每次独立作答，按题库参考答案复核。</p></div>
-      </div>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
-        {languages.map(([key, label]) => {
-          const rows = paired.map(task => task.responses[key]);
-          return <Chip key={key} label={`${label} ${rows.filter(row => row.correct).length}/${rows.length} · 耗时中位数 ${seconds(median(rows.map(row => row.seconds)))}`} />;
-        })}
-        <Chip variant="outlined" label={`${changes.length} 题的判分随语言变化`} />
-        <Chip variant="outlined" label={`${result.answer_count}/${result.planned_count} 次作答已取得`} />
-      </Box>
-      <Table size="small" aria-label="按题比较中英日作答" sx={{ '& th, & td': { px: { xs: 0.5, sm: 2 } } }}>
-        <TableHead><TableRow>
-          <TableCell>题号</TableCell>
-          {languages.map(([key, label]) => <TableCell key={key} align="center">{label}</TableCell>)}
-        </TableRow></TableHead>
-        <TableBody>{result.cases.map(task => <TableRow key={task.id} selected={task.id === selected.id}>
-          <TableCell><Button size="small" aria-pressed={task.id === selected.id}
-            onClick={() => setSelectedId(task.id)}>第 {task.id} 题</Button></TableCell>
-          {languages.map(([key]) => {
-            const { correct, answer } = task.responses[key];
-            return <TableCell key={key} align="center">
-              <Chip size="small" variant="outlined" color={correct === null ? 'default' : correct ? 'success' : 'error'}
-                label={verdict(correct, answer)} />
-            </TableCell>;
-          })}
-        </TableRow>)}</TableBody>
-      </Table>
-    </section>
-    <section className="panel" aria-label="题目与答案">
-      <div className="panel-heading">
-        <div><h3>第 {selected.id} 题</h3><a href={`https://arxiv.org/abs/${selected.source}`} target="_blank" rel="noreferrer">来源论文 ↗</a></div>
-        <ToggleButtonGroup size="small" exclusive value={language} aria-label="显示的语言"
-          onChange={(_, key: Language | null) => key && setLanguage(key)}>
-          {languages.map(([key, label]) => <ToggleButton key={key} value={key}>{label}</ToggleButton>)}
-        </ToggleButtonGroup>
-      </div>
-      <Box lang={language} sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', mb: 2 }}>{selected.prompts[language]}</Box>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2,minmax(0,1fr))' }, gap: 2 }}>
-        <Box><strong>模型作答</strong><Box sx={{ overflowWrap: 'anywhere' }}>{selectedRow.answer || '缺测'}</Box></Box>
-        <Box><strong>题库参考答案</strong><Box sx={{ overflowWrap: 'anywhere' }}>{selected.reference}</Box></Box>
-      </Box>
-      <Box sx={{ mt: 2, color: 'text.secondary' }}>{verdict(selectedRow.correct, selectedRow.answer)} · {seconds(selectedRow.seconds)}</Box>
-      {selectedRow.note && <Box sx={{ color: 'text.secondary' }}>{selectedRow.note}</Box>}
-    </section>
+    <Box hidden={records}><LanguageOverview result={result} entry={entry} /></Box>
+    {records && <LanguageRecords result={result} />}
   </>;
 }
