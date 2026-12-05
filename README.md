@@ -94,3 +94,7 @@ npm run preview
 从交付目录运行 `node app/dashboard/scripts/import-video-mme.mjs "<video_mme_v2_pilot 原始实验目录>"` 可离线重建。导入器读取两批任务定义、逐条结果和汇总，核对题目唯一性、四条件配对和判分。归档只保留题目、标签、参考答案、帧时间、作答判分与开销，不复制视频、图像、完整请求或模型推理。
 
 本实验为静态工具返回选择，真实外部工具调用数为0。完成度和泄漏由同模型在独立盲化上下文中自动评分，尚需人工抽检。新增批次每领域12题、每难度15题、每交叉单元3题，仍为平衡子集，不作1000题总体能力推断。方案与口径详见`report/TOPBench接入与可视化方案.md`，最新成绩见`report/TOPBench新增60题结果.md`。启动时的本地网络沙箱故障已单独归档，未计作模型结果。
+
+## 语言对照与五子棋
+
+语言对照与五子棋回放页面支持加载本地结果。把 `language-duel-results.json`、`arxivmath-trilingual-results.json` 和 `gomoku-results.json` 放在 `app/dashboard/src/` 下即可构建对应页面。任务说明页从 `app/dashboard/public/` 读取 `data-workflow.mp4` 和同名封面 `data-workflow-poster.webp`。

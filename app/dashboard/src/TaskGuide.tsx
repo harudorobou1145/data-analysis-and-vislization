@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { RecordFieldFlow } from './RecordFieldFlow';
 import type { FieldValues, RecordFieldMapping } from './RecordFieldFlow';
 import { Box, Typography } from '@mui/material';
@@ -28,6 +29,8 @@ const publishedExample = {
   dataset: 'humanevalplus', task: 'EP000', model: 'gpt-6.1-sol', phase: 'initial',
   effort: 'ultra', rawEffort: 'max', score: 100, baseStatus: 'pass', plusStatus: 'pass', total: 31045, reasoning: 886,
 };
+
+const codeStyle = { m: 0, mt: 1, p: 1.5, minWidth: 0, bgcolor: '#f3f6f8', color: '#24394b', borderRadius: '8px', fontSize: '.8125rem', lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } as const;
 
 const cleaningCases = [
   ['缺失或无效的数值如何处理？', '“没记录”不等于 0。数值字段只接受有限的非负数字，例如字符串 "120" 或负数 -1 都转为 null；有效的数字 0 则保留。'],
@@ -98,6 +101,15 @@ const fields = [
 ];
 
 export function TaskGuide() {
+  const [videoAvailable, setVideoAvailable] = useState(false);
+  const videoUrl = import.meta.env.BASE_URL + 'data-workflow.mp4';
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(videoUrl, { method: 'HEAD', signal: controller.signal })
+      .then(response => setVideoAvailable(response.ok && response.headers.get('content-type')?.startsWith('video/') === true))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [videoUrl]);
   return <Box className="information-page" sx={{ '& h2': { mb: 1.5 }, '& h3': { m: 0 }, '& p': { mt: 0.5, mb: 0, color: 'text.secondary', lineHeight: 1.75 } }}>
     <div className="page-heading"><div><div className="eyebrow">RESEARCH METHOD</div><h1>任务说明</h1><p>从研究问题、原始记录到可比较指标的处理流程</p></div></div>
 
@@ -111,6 +123,34 @@ export function TaskGuide() {
         </li>)}
       </ol>
     </figure>
+
+    <RecordExample />
+
+    <section className="glass-band" aria-labelledby="guide-video" data-chart-section="guide-video" tabIndex={-1}>
+      <Box sx={{ maxWidth: 820 }}>
+        <Typography component="h2" variant="subtitle1" id="guide-video">
+          数据处理示意视频（15 秒）
+        </Typography>
+        {videoAvailable ? <Box
+          component="video"
+          aria-labelledby="guide-video"
+          src={videoUrl}
+          poster={`${import.meta.env.BASE_URL}data-workflow-poster.webp`}
+          controls
+          playsInline
+          preload="none"
+          width={960}
+          height={540}
+          sx={{ display: 'block', width: '100%', height: 'auto', aspectRatio: '16 / 9', borderRadius: 1, bgcolor: '#101f2f' }}
+        /> : <Typography variant="body2">此工作区尚未导入示意视频。</Typography>}
+        <Box component="details" sx={{ mt: 1.25 }}>
+          <Box component="summary" sx={{ cursor: 'pointer', width: 'fit-content', fontSize: '0.875rem' }}>
+            展开前端指标 JSON 节选（EP000）
+          </Box>
+          <Box component="pre" sx={codeStyle}><code>{JSON.stringify(publishedExample, null, 2)}</code></Box>
+        </Box>
+      </Box>
+    </section>
 
     <section className="glass-band" aria-labelledby="guide-questions" data-chart-section="guide-questions" tabIndex={-1}>
       <h2 id="guide-questions">研究问题</h2>
@@ -131,8 +171,6 @@ export function TaskGuide() {
         </li>)}
       </ol>
     </section>
-
-    <RecordExample />
 
     <section className="glass-band" aria-labelledby="guide-fields" data-chart-section="guide-fields" tabIndex={-1}>
       <h2 id="guide-fields">字段来源与处理示例</h2>
