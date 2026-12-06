@@ -249,9 +249,7 @@ export function App() {
               <h1>{dataset?.name ?? '比较总览'}{dataset && <DatasetSourceReference datasetId={dataset.id} text={records ? undefined : "散点仅表示观测关联，不代表因果关系。共同题目取当前有数据条件的已评分题目交集，未出现的条件仍显示缺测；主观分、准则分和成功率不可跨数据集直接比较。"} />}</h1>
               <p>{dataset ? (mode === 'depth' ? 'GPT 6.1 Sol · Low / High / Ultra' : 'GPT 6.1 Sol / GPT 6 Luna / DeepSeek Flash · High') : overviewDescription}</p>
             </div>
-            <Button variant="outlined" startIcon={<ArrowDownToLine size={17} />} onClick={exportCurrent} disabled={isPromptOverview && !topData}>
-              {isPromptOverview ? '导出 TOP-Bench' : '导出数据'}
-            </Button>
+            <Button variant="outlined" className="export-button" startIcon={<ArrowDownToLine size={17} />} onClick={exportCurrent} disabled={isPromptOverview && !topData}>导出数据</Button>
           </div>
         )}
         {isFindings ? <FindingsPage data={data} topData={topData} topError={topError} /> : isArxivMath ? <ArxivMathPilot records={records} onBack={() => navigateOverview('prompts')} /> : isLanguage ? <LanguagePilot onBack={() => navigateOverview('prompts')} /> : isDuel ? <ModelDuel mode={mode} onBack={() => navigateOverview(mode)} /> : isVideoMme ? <VideoMmePage chartId={chartId} records={records} onBack={() => navigateOverview('prompts')} /> : isCollaborative ? <CollaborativePage mode={mode} /> : isTaskGuide ? <PageSections items={[

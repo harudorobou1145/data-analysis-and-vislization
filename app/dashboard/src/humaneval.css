@@ -61,6 +61,11 @@
 .he-time-zoom .MuiSlider-root { width: 160px; max-width: 50%; }
 .he-detail-task { font-size: 12px; color: #637381; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .he-box-grid { grid-template-columns: minmax(0,1fr); gap: 16px; } .he-score-summary { gap: 5px; } }
+@media (any-hover: hover) and (prefers-reduced-motion: no-preference) {
+  main[data-spotlight] .he-analysis [data-chart-section="process"][data-navigable][data-tilting]:hover {
+    transform: perspective(1000px) rotateX(calc(var(--tilt-x, 0deg) * .4)) rotateY(calc(var(--tilt-y, 0deg) * .4)) scale(1.01);
+  }
+}
 @media (prefers-reduced-motion: reduce) { .he-analysis * { scroll-behavior: auto !important; } }
 @container human (max-width: 680px) { .he-analysis .he-overview-grid { grid-template-columns: minmax(0, 1fr); } }
 @container human (max-width: 420px) { .he-lanes-content { --he-label-width: 116px; --he-lane-gap: 12px; } }

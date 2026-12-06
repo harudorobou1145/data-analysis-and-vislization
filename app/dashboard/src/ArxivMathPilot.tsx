@@ -1,12 +1,13 @@
 import { DatasetSourceReference } from './DatasetSourceReference';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Chip, IconButton, Tooltip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, Clock3, Languages, Layers3 } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, Clock3, Languages, Layers3 } from 'lucide-react';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
 import { FootnoteReference } from './PageFootnotes';
 import { ChartLegend, followChartCard } from './DetailCharts';
 import { ContextSection } from './ContextSection';
+import { downloadCsv } from './csv';
 import { format, median } from './data';
 import publishedResults from '../../../data/processed/arxivmath/gpt-6.1-sol/results.json';
 
@@ -53,6 +54,25 @@ const languageLegend = languages.map(({ label, color }) => ({ name: label, color
 function languageScores(data: PilotResults) {
   const matched = data.cases.filter(task => languages.every(({ key }) => typeof task.responses[key].correct === 'boolean'));
   return { matched, correct: languages.map(({ key }) => matched.filter(task => task.responses[key].correct).length) };
+}
+function exportArxivMath(data: PilotResults) {
+  downloadCsv(data.cases.flatMap(task => languages.map(({ key, label }) => {
+    const response = task.responses[key];
+    const input = response.input_tokens ?? null;
+    const output = response.output_tokens ?? null;
+    return {
+      task_id: task.id,
+      paper: task.source,
+      language: key,
+      language_label: label,
+      answered: response.answered ?? null,
+      correct: response.correct,
+      seconds: response.seconds,
+      input_tokens: input,
+      output_tokens: output,
+      total_tokens: input === null || output === null ? null : input + output,
+    };
+  })), `arxivmath-trilingual-${data.cases.length}-cases`);
 }
 function accuracyOption(data: PilotResults): EChartsOption {
   const { matched, correct } = languageScores(data);
@@ -327,7 +347,9 @@ function ArxivMathResults({ result, records, onBack }: { result: PilotResults; r
   }, [records]);
 
   return <div className="language-page">
-    <div className="page-heading"><div><h1>{records ? '语言对照 · 数据详情' : '语言对照'}<DatasetSourceReference datasetId={arxivMathItem.id} /></h1><p>ArXivMath 2026 年 9 月版 · GPT 6.1 Sol · High</p></div></div>
+    <div className="page-heading"><div><h1>{records ? '语言对照 · 数据详情' : '语言对照'}<DatasetSourceReference datasetId={arxivMathItem.id} /></h1><p>ArXivMath 2026 年 9 月版 · GPT 6.1 Sol · High</p></div>
+      <Button variant="outlined" className="export-button" startIcon={<ArrowDownToLine size={17} />} onClick={() => exportArxivMath(result)}>导出数据</Button>
+    </div>
     {!records && <ContextSection title="实验内容说明">
       <p>在同一批数学推理题上，用中文、日语和英文分别独立作答，比较正确率、请求耗时和 Token 消耗。</p>
       <p>正确率使用三语均已判分的共同题目；资源中位数使用三语对应指标均有效的题目。缺测留空，逐题判分与记录可在数据详情中核查。</p>

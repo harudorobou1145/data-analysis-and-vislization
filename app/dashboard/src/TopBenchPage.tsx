@@ -158,7 +158,7 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
         <h1>提示词策略与隐私权衡<DatasetSourceReference datasetId="topbench3" /></h1>
         <p>TOP-Bench v3 · GPT 6.1 Sol · 固定 High 档</p>
       </div>
-      <Button variant="outlined" startIcon={<ArrowDownToLine size={17} />} onClick={() => exportTopRows(data, taskIds)}
+      <Button variant="outlined" className="export-button" startIcon={<ArrowDownToLine size={17} />} onClick={() => exportTopRows(data, taskIds)}
         disabled={!taskIds.length}>导出当前数据</Button>
     </div>
     <ContextSection title="数据集内容说明">

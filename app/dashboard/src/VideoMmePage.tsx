@@ -1,13 +1,14 @@
 import { DatasetSourceReference } from './DatasetSourceReference';
 import { useEffect, useRef, useState } from 'react';
 import { Box, Button, IconButton, ListItemButton, MenuItem, Select, ToggleButton, ToggleButtonGroup, Tooltip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
-import { ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, ChevronRight, Clock3, Film, Grid2X2, Hash, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, ChevronRight, Clock3, Film, Grid2X2, Hash, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
 import { FootnoteReference } from './PageFootnotes';
 import { ChartLegend, followChartCard } from './DetailCharts';
 import { ChartTaskSelect } from './ChartTaskSelect';
 import { ContextSection } from './ContextSection';
+import { downloadCsv } from './csv';
 import { mean, median, modelNames } from './data';
 import data from '../../../data/processed/video-mme-v2/gpt-6.1-sol/results.json';
 
@@ -33,6 +34,27 @@ function cost(cases: Case[], before: 'A' | 'B', after: 'C' | 'D', metric: Metric
     return base === null || withFrames === null ? [] : [withFrames - base];
   });
   return { count: deltas.length, mean: deltas.length ? deltas.reduce((sum, delta) => sum + delta, 0) / deltas.length : null };
+}
+
+function exportVideoMme(cases: Case[], label: string) {
+  downloadCsv(cases.flatMap(item => conditions.map(condition => {
+    const run = item.runs[condition];
+    return {
+      task_id: item.id,
+      batch: item.batch,
+      category: item.category,
+      skill: item.skill,
+      condition,
+      condition_label: conditionLabels[condition],
+      prediction: run.prediction,
+      score: run.score,
+      seconds: run.seconds,
+      input_tokens: run.input,
+      output_tokens: run.output,
+      total_tokens: run.total,
+      frame_count: item.frames.length,
+    };
+  })), `video-mme-v2-${label}-${cases.length}-cases`);
 }
 
 function bar(labels: readonly string[], values: (number | null)[], palette: string[], unit: string, percent = false): EChartsOption {
@@ -87,9 +109,12 @@ export default function VideoMmePage({ chartId, records, onBack }: { chartId?: s
   const medianTime = median(runs.map(run => run.seconds));
   const averageTokens = mean(runs.map(run => run.total));
   const reset = () => { setBatch('all'); setCategory('all'); setSelectedId(''); setToken('input'); };
+  const exportLabel = [batch, category].filter(value => value !== 'all').join('-') || 'all';
 
   return <div className="video-mme-page">
-    <div className="page-heading video-mme-heading"><div><h1>{title}<DatasetSourceReference datasetId="video-mme-v2" /></h1><p>{modelNames[data.model] ?? data.model} · {data.effort === 'high' ? 'High' : data.effort} · 字幕、帧与策略提示</p></div></div>
+    <div className="page-heading video-mme-heading"><div><h1>{title}<DatasetSourceReference datasetId="video-mme-v2" /></h1><p>{modelNames[data.model] ?? data.model} · {data.effort === 'high' ? 'High' : data.effort} · 字幕、帧与策略提示</p></div>
+      <Button variant="outlined" className="export-button" startIcon={<ArrowDownToLine size={17} />} onClick={() => exportVideoMme(cases, exportLabel)} disabled={!cases.length}>导出当前数据</Button>
+    </div>
     {!records && <ContextSection title="实验内容说明">
       <p>在同一批视频问答题上比较四种条件：A 仅字幕，B 字幕＋策略，C 字幕＋采样帧，D 字幕＋采样帧＋策略，观察正确率、请求耗时和 Token 消耗的变化。</p>
       <p>四组使用相同字幕。策略提示要求先定位证据，核对事件顺序、人物、物体及含糊细节，再对照选项，只输出答案字母。加帧变化分别按 A → C、B → D 同题作差，缺测配对不计入均值。</p>

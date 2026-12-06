@@ -1,8 +1,9 @@
 import { DatasetSourceReference } from './DatasetSourceReference';
 import { Alert, Box, Button } from '@mui/material';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft } from 'lucide-react';
 import { Chart } from './Chart';
 import { FootnoteReference } from './PageFootnotes';
+import { downloadCsv } from './csv';
 import { median } from './data';
 import publishedRows from '../../../data/processed/bilingual-math/gpt-6.1-sol/results.json';
 
@@ -19,6 +20,19 @@ const localResults = import.meta.env.DEV
   : undefined;
 const languageRows: LanguageRow[] = localResults?.language ?? publishedRows;
 const verdictLabel = (row: LanguageRow) => row.status === 'request_error' ? '缺测' : row.correct ? '✓' : '✗';
+function exportLanguageRows(rows: LanguageRow[]) {
+  downloadCsv(rows.map(({ id, language, category, expected, prediction, correct, status, seconds, inputTokens }) => ({
+    task_id: id,
+    language,
+    category,
+    expected,
+    prediction,
+    correct,
+    status,
+    seconds,
+    input_tokens: inputTokens,
+  })), `bilingual-math-${rows.length}-runs`);
+}
 
 export function LanguagePilot({ onBack }: { onBack: () => void }) {
   const pairs = [...new Set(languageRows.map(row => row.id))].flatMap(id => {
@@ -36,7 +50,10 @@ export function LanguagePilot({ onBack }: { onBack: () => void }) {
 
   return <>
     <div className="page-heading"><div><h1>中英提示词对照<DatasetSourceReference datasetId={languageItem.id} /></h1><p>GPT 6.1 Sol · High · 自编组合数学题</p></div>
-      <Button startIcon={<ArrowLeft size={17} />} onClick={onBack}>返回提示词策略</Button>
+      <Button variant="outlined" className="export-button" startIcon={<ArrowDownToLine size={17} />} onClick={() => exportLanguageRows(languageRows)}>导出数据</Button>
+    </div>
+    <div className="detail-controls">
+      <Button startIcon={<ArrowLeft size={16} />} onClick={onBack}>返回提示词策略</Button>
     </div>
     <div className="summary-strip detail-summary" aria-label="中英提示词对照数据摘要">
       {languages.map(([key, label], index) => <div key={key}><span>{label}正确数</span><strong>{totals[index]}<small>/ {comparable.length} 题</small></strong></div>)}

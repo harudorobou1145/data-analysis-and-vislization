@@ -82,15 +82,16 @@ h2 { font-size: 18px; font-weight: 700; }
 .toolbar-controls .MuiTextField-root { width: 190px; }
 .toolbar-controls .MuiInputBase-root, .chart-task-select.MuiInputBase-root { font-size: 12px; background: #fff; }
 .reset-button.MuiIconButton-root { width: 34px; height: 34px; flex-shrink: 0; border: 1px solid #dfe3e8; border-radius: 8px; background: #fff; }
-.page-heading .MuiButton-outlined, .reset-button.MuiIconButton-root, .MuiSelect-root.MuiOutlinedInput-root {
+.export-button.MuiButton-root { white-space: nowrap; background: #fff; border-color: #dfe3e8; color: #1c252e; font-size: 12px; }
+.page-heading .MuiButton-outlined, .export-button.MuiButton-outlined, .reset-button.MuiIconButton-root, .MuiSelect-root.MuiOutlinedInput-root {
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 .MuiSelect-root.MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline { transition: border-color 150ms ease; }
 @media (hover: hover) {
-  :is(.page-heading .MuiButton-outlined, .reset-button.MuiIconButton-root, .MuiSelect-root.MuiOutlinedInput-root):not(.Mui-disabled):not(.Mui-error):hover {
+  :is(.page-heading .MuiButton-outlined, .export-button.MuiButton-outlined, .reset-button.MuiIconButton-root, .MuiSelect-root.MuiOutlinedInput-root):not(.Mui-disabled):not(.Mui-error):hover {
     background-color: #eef4fc;
   }
-  :is(.page-heading .MuiButton-outlined, .reset-button.MuiIconButton-root):not(.Mui-disabled):hover,
+  :is(.page-heading .MuiButton-outlined, .export-button.MuiButton-outlined, .reset-button.MuiIconButton-root):not(.Mui-disabled):hover,
   .MuiSelect-root.MuiOutlinedInput-root:not(.Mui-disabled):not(.Mui-error):not(.Mui-focused):hover .MuiOutlinedInput-notchedOutline {
     border-color: #a8bfdc;
   }
