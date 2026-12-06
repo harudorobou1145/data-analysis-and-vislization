@@ -34,12 +34,6 @@ const publishedExample = {
 
 const codeStyle = { m: 0, mt: 1, p: 1.5, minWidth: 0, bgcolor: '#f3f6f8', color: '#24394b', borderRadius: '8px', fontSize: '.8125rem', lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } as const;
 
-const cleaningCases = [
-  ['缺失或无效的数值如何处理？', '“没记录”不等于 0。数值字段只接受有限的非负数字，例如字符串 "120" 或负数 -1 都转为 null；有效的数字 0 则保留。'],
-  ['未评测与明确失败有什么区别？', '以代码任务为例，task_success 为 false 时 score 为 0；没有布尔型评测结果时 score 为 null，不按失败计算。'],
-  ['重复作答与不同实验阶段如何区分？', '导出按来源、来源条目和运行号校验唯一标识；撞号会报错，不静默覆盖。运行号不同的同题重复作答可以保留，比较时先做同题汇总；修复链独立展示。'],
-];
-
 function GuideBadge({ children }: { children: string | number }) {
   return <span className="guide-badge" aria-hidden="true">{children}</span>;
 }
@@ -56,10 +50,6 @@ const fieldLines = (record: FieldValues) => Object.entries(record)
   .map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
 
 function RecordExample() {
-  const answers = [
-    ['哪些记录进入正式主图？', '开放问答与 HSS 使用 formal；HumanEval+ 和 ALFWorld 使用 initial。因此 EP000 进入 HumanEval+ 首轮比较。历史预实验与修复记录不混入正式主图，TOP-Bench 按提示策略单独统计。'],
-    ...cleaningCases,
-  ];
   return <section className="guide-cleaning-subsection" aria-labelledby="guide-record" data-chart-section="guide-record" tabIndex={-1}>
     <h3 id="guide-record">一条记录如何进入仪表盘</h3>
     <Typography component="p" variant="body2">以 HumanEval+ 的 EP000 为例，展开数据处理流程中的字段对齐与指标发布。来源是已归档的正式首轮运行索引，不是 API 原始响应；输出是同一次运行在仪表盘中的公开指标。</Typography>
@@ -86,12 +76,6 @@ function RecordExample() {
       </details>
       </div>
     </figure>
-    <div className="guide-faq" aria-label="数据处理常见问题">
-      {answers.map(([question, answer]) => <div className="guide-qa-item" key={question}>
-        <h4 className="guide-qa-question"><GuideBadge>Q</GuideBadge><span>{question}</span></h4>
-        <div className="guide-qa-answer"><GuideBadge>A</GuideBadge><p>{answer}</p></div>
-      </div>)}
-    </div>
   </section>;
 }
 
@@ -113,7 +97,7 @@ export function TaskGuide() {
     return () => controller.abort();
   }, [videoUrl]);
   return <Box className="information-page" sx={{ '& h2': { mb: 1.5 }, '& h3': { m: 0 }, '& p': { mt: 0.5, mb: 0, color: 'text.secondary', lineHeight: 1.75 } }}>
-    <div className="page-heading"><div><div className="eyebrow">RESEARCH METHOD</div><h1>任务说明</h1><p>实验目的、对照设计与可比较指标的处理流程</p></div></div>
+    <div className="page-heading"><div><h1>任务说明</h1></div></div>
 
     <section className="glass-band" aria-labelledby="guide-purpose" data-chart-section="guide-purpose" tabIndex={-1}>
       <h2 id="guide-purpose">实验目的</h2>
@@ -156,7 +140,6 @@ export function TaskGuide() {
 
     <section className="glass-band guide-cleaning" aria-labelledby="guide-cleaning" data-chart-section="guide-cleaning" tabIndex={-1}>
       <h2 id="guide-cleaning">数据清洗</h2>
-      <p>从归档记录到公开指标，以下按处理流程、记录实例、示意视频与字段来源展开。</p>
     <section className="guide-cleaning-subsection" aria-labelledby="guide-pipeline" data-chart-section="guide-pipeline" tabIndex={-1}>
       <h3 id="guide-pipeline">数据处理流程</h3>
     <figure className="guide-pipeline" aria-labelledby="guide-pipeline-caption">

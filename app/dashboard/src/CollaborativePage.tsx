@@ -94,7 +94,7 @@ export function CollaborativePage({ mode }: { mode: Mode }) {
     })),
   };
   return <div className="information-page collaborative-page">
-    <div className="page-heading"><div><div className="eyebrow">COLLABORATIVE INTELLIGENCE</div><h1>协作实验</h1><p>{mode === 'depth' ? '思考深度 · 固定 GPT 6.1 Sol' : '不同模型 · 固定 High 档'} ｜ collaborative10 · Seed 0</p></div></div>
+    <div className="page-heading"><div><h1>协作实验</h1><p>{mode === 'depth' ? '思考深度 · 固定 GPT 6.1 Sol' : '不同模型 · 固定 High 档'} ｜ collaborative10 · Seed 0</p></div></div>
     <div data-chart-section="collaborative-context" tabIndex={-1}>
       <ContextSection title="实验内容说明">
         <p>在 collaborative10 的 10 个场景中，先通过独做评测检查模型的任务能力，再比较正常协作与受扰协作条件下的通过情况，观察干扰带来的表现变化。</p>
