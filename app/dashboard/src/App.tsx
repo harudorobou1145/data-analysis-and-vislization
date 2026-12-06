@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import { Alert, Box, Button, Checkbox, Chip, CircularProgress, Collapse, Drawer, Fab, IconButton, InputAdornment, ListItemButton, MenuItem, Select, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField, ToggleButton, ToggleButtonGroup, Tooltip, useScrollTrigger } from '@mui/material';
-import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, BrainCircuit, ChartNoAxesCombined, ChevronRight, ClipboardPenLine, CodeXml, Database, FlaskConical, Layers3, Lightbulb, Menu, MessagesSquare, RotateCcw, Route, ScanEye, Search, ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
+import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, BrainCircuit, ChartNoAxesCombined, ChevronRight, ClipboardPenLine, CodeXml, Database, Layers3, Lightbulb, Menu, MessagesSquare, RotateCcw, Route, ScanEye, Search, ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
 import { Chart } from './Chart';
 import { ContextSection } from './ContextSection';
+import { FootnoteReference, PageFootnotes } from './PageFootnotes';
 import { ComparisonMatrix } from './ExperimentComparison';
 import { DetailCharts, PageSections, scoreOption } from './DetailCharts';
 import type { TokenMetric } from './DetailCharts';
@@ -45,7 +46,7 @@ const datasetDescriptions: Record<string, string> = {
 };
 
 function Panel({ title, subtitle, children, action }: { title: string; subtitle?: string; children: ReactNode; action?: ReactNode }) {
-  return <section className="panel"><div className="panel-heading"><div><h3>{title}</h3>{subtitle && <p>{subtitle}</p>}</div>{action}</div>{children}</section>;
+  return <section className="panel"><div className="panel-heading"><div><h3>{title}{subtitle && <FootnoteReference text={subtitle} />}</h3></div>{action}</div>{children}</section>;
 }
 function AppState() {
   const hash = new URLSearchParams(location.hash.slice(1));
@@ -195,11 +196,6 @@ export function App() {
         </div>
       );
     })}
-    <div className="sidebar-bottom">
-      <div className="source-mark"><Database size={16} aria-hidden="true" />实验数据</div>
-      <p>{coverage.recordsTotal.toLocaleString()} 条指标记录</p>
-      <small>{coverage.datasetsTotal} 个正式数据集</small>
-    </div>
   </>;
 
   function moveSpotlight(event: PointerEvent<HTMLElement>) {
@@ -239,11 +235,11 @@ export function App() {
     <div className="main-shell">
       <header className="topbar" id="page-top" tabIndex={-1}><div className="breadcrumbs"><IconButton className="mobile-menu" aria-label="打开导航" onClick={() => setMobile(true)}><Menu size={22} /></IconButton><span>CodeDepth</span><ChevronRight size={14} /><strong>{isTaskGuide ? '任务说明' : isFindings ? '结果与发现' : isStrategyDataset ? '提示词策略' : dataset || isCollaborative || isDuel ? comparisonLabel : '比较总览'}</strong>{(dataset || isStrategyDataset || isCollaborative || isDuel) && <><ChevronRight size={14} /><span className="breadcrumb-dataset">{isLanguage ? languageItem.name : isStrategyDataset ? promptDatasets.find(item => item.id === datasetId)?.name : isCollaborative ? collaborativeItem.name : isDuel ? duelItem.name : dataset?.name}</span></>}</div></header>
       <main onPointerMove={moveSpotlight} onPointerLeave={clearSpotlight} onPointerCancel={clearSpotlight}>
-        <div className={`route-content${isTopBench ? ' route-content-lazy' : ''}`} key={isTaskGuide ? 'task-guide' : `${direction}:${datasetId}`}>
+        <div className={`route-content${isTopBench ? ' route-content-lazy' : ''}`} key={isTaskGuide ? 'task-guide' : `${direction}:${datasetId}`}><PageFootnotes>
         {!isStrategyDataset && !isTaskGuide && !isFindings && !isCollaborative && !isDuel && (
           <div className={dataset ? 'page-heading' : 'page-heading overview-hero'}>
             <div>
-              <h1>{dataset?.name ?? '比较总览'}</h1>
+              <h1>{dataset?.name ?? '比较总览'}{dataset && !records && <FootnoteReference text="散点仅表示观测关联，不代表因果关系。共同题目取当前有数据条件的已评分题目交集，未出现的条件仍显示缺测；主观分、准则分和成功率不可跨数据集直接比较。" />}</h1>
               <p>{dataset ? (mode === 'depth' ? 'GPT 6.1 Sol · Low / High / Ultra' : 'GPT 6.1 Sol / GPT 6 Luna / DeepSeek Flash · High') : overviewDescription}</p>
             </div>
             <Button variant="outlined" startIcon={<ArrowDownToLine size={17} />} onClick={exportCurrent} disabled={isPromptOverview && !topData}>
@@ -261,7 +257,7 @@ export function App() {
         ]}><TaskGuide /></PageSections> : isTopBench ? <Suspense fallback={<Box sx={{ py: 10, textAlign: 'center' }}><CircularProgress /></Box>}><TopBenchPage onBack={() => navigateOverview('prompts')} /></Suspense> : dataset ? <Detail key={`${mode}-${dataset.id}`} dataset={dataset} data={data} mode={mode} groups={groups} chartId={chartId} records={records} onBack={() => navigate(mode)} /> : <PageSections items={[
           ['overview-summary', '数据总览'],
           ...(!isPromptOverview ? [['overview-matrix', '指标比较'] as const] : []),
-          ['overview-results', '数据集表现'], ['overview-context', '实验内容说明'],
+          ['overview-results', '数据集表现'],
         ]}>
           <ToggleButtonGroup exclusive value={direction} onChange={(_, value: ComparisonDirection | null) => value && navigateOverview(value)} className="direction-tabs overview-direction-tabs" aria-label="研究方向"><ToggleButton value="depth"><BrainCircuit size={18} />思考深度</ToggleButton><ToggleButton value="models"><ChartNoAxesCombined size={18} />不同模型</ToggleButton><ToggleButton value="prompts"><ShieldCheck size={18} />提示词策略</ToggleButton></ToggleButtonGroup>
           <div className="summary-strip overview-summary" data-chart-section="overview-summary" tabIndex={-1} aria-label="数据总览">
@@ -276,7 +272,7 @@ export function App() {
           {!isPromptOverview && <div data-chart-section="overview-matrix" tabIndex={-1}>
             <ComparisonMatrix datasets={formalDatasets} rows={modeRows} mode={mode} groups={groups} />
           </div>}
-          <div className="section-toolbar" data-chart-section="overview-results" tabIndex={-1}><div><h2>数据集表现</h2><p>{isPromptOverview ? '同题配对' : '独立评分尺度 · 同题重复先取均值'}</p></div><div className="toolbar-controls"><TextField size="small" placeholder="查找数据集" aria-label="查找数据集" value={search} onChange={event => setSearch(event.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} /></InputAdornment> } }} /></div></div>
+          <div className="section-toolbar" data-chart-section="overview-results" tabIndex={-1}><div><h2>数据集表现<FootnoteReference text={isPromptOverview ? '同题配对' : '独立评分尺度 · 同题重复先取均值'} /></h2></div><div className="toolbar-controls"><TextField size="small" placeholder="查找数据集" aria-label="查找数据集" value={search} onChange={event => setSearch(event.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} /></InputAdornment> } }} /></div></div>
           {isPromptOverview ? <div className="prompt-overview-layout"><div className={`prompt-overview-grid${promptPreviewCount > 1 ? '' : ' single-preview'}`}>
             {showVideoMme && <VideoMmeOverview />}
             {showTopBench && (topError ? <Alert severity="error">TOP-Bench 数据加载失败：{topError}</Alert> : !topData ? <Box sx={{ py: 8, textAlign: 'center' }}><CircularProgress /></Box> : <PromptOverview data={topData} onOpen={() => openStrategy('topbench3')} />)}
@@ -286,18 +282,13 @@ export function App() {
             const rows = modeRows.filter(row => row.dataset === item.id);
             const missing = groups.filter(group => !rows.some(row => groupKey(row, mode) === group.key));
             const DatasetIcon = datasetIcons[item.id] ?? Database;
-            return <section className="dataset-card" data-navigable key={item.id}><div className="dataset-card-heading"><div className="dataset-icon"><DatasetIcon size={20} aria-hidden="true" /></div><div><h3>{item.name}</h3><span>{item.kind} · {item.metric}{item.max === 100 ? ' (%)' : ' / 10'}</span></div><Tooltip title={`查看 ${item.name}`}><IconButton aria-label={`查看 ${item.name}`} onClick={() => navigate(mode, item.id)}><ArrowRight size={19} /></IconButton></Tooltip></div><Chart option={scoreOption(rows, item, mode, groups)} label={`${item.name}评分比较`} height={218} /><div className="dataset-card-footer"><span>{rows.filter(row => row.score !== null).length} 条有效评分 · {new Set(rows.map(row => row.task)).size} 道题</span><span className={missing.length ? 'missing-text' : 'complete-text'}>{missing.length ? `缺测 ${missing.map(group => group.label).join(' / ')}` : '条件齐全'}</span></div></section>;
+            return <section className="dataset-card" data-navigable key={item.id}><div className="dataset-card-heading"><div className="dataset-icon"><DatasetIcon size={20} aria-hidden="true" /></div><div><h3>{item.name}<FootnoteReference text={`${item.kind} · ${item.metric}${item.max === 100 ? ' (%)' : ' / 10'}`} /></h3></div><Tooltip title={`查看 ${item.name}`}><IconButton aria-label={`查看 ${item.name}`} onClick={() => navigate(mode, item.id)}><ArrowRight size={19} /></IconButton></Tooltip></div><Chart option={scoreOption(rows, item, mode, groups)} label={`${item.name}评分比较`} height={218} /><div className="dataset-card-footer"><span>{rows.filter(row => row.score !== null).length} 条有效评分 · {new Set(rows.map(row => row.task)).size} 道题</span><span className={missing.length ? 'missing-text' : 'complete-text'}>{missing.length ? `缺测 ${missing.map(group => group.label).join(' / ')}` : '条件齐全'}</span></div></section>;
           })}{showCollaborative && <CollaborativeOverview mode={mode} />}{showDuel && <GomokuOverview />}</div>
           {!showDuel && !datasets.length && !showCollaborative && <Alert severity="info">没有匹配的数据集。</Alert>}</>}
-          <div data-chart-section="overview-context" tabIndex={-1}>
-            <ContextSection title="实验内容说明">
-              <p>开放问答、图像理解、代码生成和环境交互使用各自的评分标准，重复作答先按题汇总。</p>
-              <p>{isPromptOverview ? 'TOP-Bench 使用 80 道不同题目，比较原始提示、TNM 和 CBD。作答与评分产生的 960 次 HTTP 请求单独统计。' : '正式主图使用首轮实验记录。HumanEval+ 和 ALFWorld 的 GPT 6.1 Sol 首轮 max 按实验口径归入 Ultra。'}</p>
-            </ContextSection>
-          </div>
+
         </PageSections>}
-        </div>
-        <footer><span>CodeDepth · AI 对话行为分析</span><a href={taskGuideHref}>数据来源与处理规则</a></footer>
+        </PageFootnotes></div>
+        <footer className="page-source-footer"><a href={taskGuideHref}>数据来源与处理规则</a></footer>
       </main>
     </div>
     <BackToTop />
@@ -375,7 +366,6 @@ function Detail({ dataset, data, mode, groups, chartId, records, onBack }: { dat
     {!rows.length && <Alert severity="info" sx={{ mb: 2 }}>当前筛选没有可比较记录。可调整任务类型或实验条件。</Alert>}
     {!records && <><DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} detailId={chartId}
       token={token} onTokenChange={setToken} />
-    <div className="method-note"><FlaskConical size={19} /><p>散点仅表示观测关联，不代表因果关系。共同题目取当前有数据条件的已评分题目交集，未出现的条件仍显示缺测；主观分、准则分和成功率不可跨数据集直接比较。</p></div>
     {!chartId && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}><Button component="a" href={recordsHref} ref={recordsEntry} variant="outlined" endIcon={<ChevronRight size={16} />}>数据详情</Button></Box>}
     </>}
     {records && <>

@@ -3,6 +3,7 @@ import { Box, Button, IconButton, ListItemButton, MenuItem, Select, ToggleButton
 import { ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, ChevronRight, Clock3, Film, Grid2X2, Hash, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
+import { FootnoteReference } from './PageFootnotes';
 import { ChartLegend, followChartCard } from './DetailCharts';
 import { ChartTaskSelect } from './ChartTaskSelect';
 import { ContextSection } from './ContextSection';
@@ -50,7 +51,7 @@ function bar(labels: readonly string[], values: (number | null)[], palette: stri
 export function VideoMmeOverview() {
   return <section className="dataset-card chart-panel" data-navigable onClick={event => followChartCard(event, href())}>
     <div className="dataset-card-heading"><div className="dataset-icon"><Film size={20} aria-hidden="true" /></div>
-      <div><h3><a href={href()}>Video-MME-v2</a></h3><span>视频问答 · 字幕、帧与策略提示</span></div>
+      <div><h3><a href={href()}>Video-MME-v2</a><FootnoteReference text="视频问答 · 字幕、帧与策略提示" /></h3></div>
       <Tooltip title="查看视频问答"><IconButton component="a" href={href()} aria-label="查看视频问答"><ArrowRight size={19} /></IconButton></Tooltip>
     </div>
     <ChartLegend title="视频问答实验条件" shape="bar" items={conditionLegend} />
@@ -127,8 +128,7 @@ export default function VideoMmePage({ chartId, records, onBack }: { chartId?: s
         return <section className="panel chart-panel" data-chart-section={id} data-navigable={detail ? undefined : ''} tabIndex={-1} key={id}
           aria-labelledby={`video-mme-${id}`} onClick={detail ? undefined : event => followChartCard(event, href(id))}>
           <div className="panel-heading"><div>
-            <h3 id={`video-mme-${id}`}>{detail ? label : <a className="chart-card-link" href={href(id)}>{label}<ArrowUpRight size={16} aria-hidden="true" /></a>}</h3>
-            <p>{id === 'score' ? '同题配对 · 正确题数 / 作答题数' : `同题作差：加帧条件 − 无帧条件 · ${id === 'time' ? '请求耗时（秒）' : tokenLabels[token]}`}</p></div>
+            <h3 id={`video-mme-${id}`}>{detail ? label : <a className="chart-card-link" href={href(id)}>{label}<ArrowUpRight size={16} aria-hidden="true" /></a>}<FootnoteReference text={id === 'score' ? '同题配对 · 正确题数 / 作答题数' : `同题作差：加帧条件 − 无帧条件 · ${id === 'time' ? '请求耗时（秒）' : tokenLabels[token]}`} /></h3></div>
           </div>
           <ChartLegend title={label} shape="bar" items={id === 'score' ? conditionLegend : pairLegend} />
           {detail && id === 'token' && <ToggleButtonGroup className="chart-view-toggle" sx={{ mx: 'var(--chart-inline-inset)', mt: 1 }} size="small" exclusive value={token} aria-label="Token 口径" onChange={(_, value: typeof token | null) => { if (value) setToken(value); }}>
@@ -150,7 +150,7 @@ export default function VideoMmePage({ chartId, records, onBack }: { chartId?: s
         </section>;
       })}
       {records && (example ? <section className="panel chart-panel" data-chart-section="evidence" tabIndex={-1}>
-        <div className="panel-heading"><div><h3>画面线索与逐题对照</h3><p>画面细节、状态变化、动作与运动是题目标签；采样帧不一定覆盖关键事件。</p></div></div>
+        <div className="panel-heading"><div><h3>画面线索与逐题对照<FootnoteReference text="画面细节、状态变化、动作与运动是题目标签；采样帧不一定覆盖关键事件。" /></h3></div></div>
         <div className="video-mme-record-content">
           <ChartTaskSelect tasks={cases.map(item => item.id)} value={example.id} onChange={setSelectedId} label="查看视频题目" />
           <p lang="en">{example.question}</p>

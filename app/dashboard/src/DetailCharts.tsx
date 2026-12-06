@@ -4,6 +4,7 @@ import type { EChartsOption, TooltipComponentOption } from 'echarts';
 import { Box, Button, Dialog, DialogContent, DialogTitle, IconButton, ListItemButton, MenuItem, Pagination, Select, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { ArrowLeft, ArrowUpRight, BarChart3, Clock3, Grid2X2, Hash, LineChart, Workflow, X, ZoomIn } from 'lucide-react';
 import { Chart } from './Chart';
+import { FootnoteReference } from './PageFootnotes';
 import { ChartTaskSelect } from './ChartTaskSelect';
 import { ResourceWaterfall } from './TimeWaterfall';
 import { format, groupKey, mean, taskMean } from './data';
@@ -738,8 +739,7 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
                 data-navigable={href ? '' : undefined} onClick={href ? event => followChartCard(event, href) : undefined}>
                 <div className="panel-heading">
                   <div>
-                    <h3 id={`chart-${chart.id}-title`}>{href ? <a className="chart-card-link" href={href}>{chart.title}<ArrowUpRight size={16} aria-hidden="true" /></a> : chart.title}</h3>
-                    <p>{chart.subtitle}</p>
+                    <h3 id={`chart-${chart.id}-title`}>{href ? <a className="chart-card-link" href={href}>{chart.title}<ArrowUpRight size={16} aria-hidden="true" /></a> : chart.title}<FootnoteReference text={chart.subtitle} /></h3>
                   </div>
                   <div className="chart-panel-actions">
                     {!overview && chart.id === 'token' && (

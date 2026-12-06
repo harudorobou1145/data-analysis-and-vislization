@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Alert, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
+import { FootnoteReference } from './PageFootnotes';
 import { ChartLegend, PageSections } from './DetailCharts';
 import { format, groupsFor } from './data';
 import type { Data, Mode } from './data';
@@ -50,7 +51,7 @@ function bars(labels: string[], series: { name: string; values: (number | null)[
 }
 function SupportingFigure({ title, caption, children }: { title: string; caption: string; children: ReactNode }) {
   return <figure className="findings-figure" aria-label={title}>
-    <h3>{title}</h3>{children}<figcaption>{caption}</figcaption>
+    <h3>{title}<FootnoteReference text={caption} /></h3>{children}
   </figure>;
 }
 function ExperimentLink({ dataset, mode = 'depth', children }: { dataset: string; mode?: string; children: ReactNode }) {
@@ -87,7 +88,6 @@ export function FindingsPage({ data, topData, topError }: { data: Data; topData:
 
   return <PageSections items={sectionItems}><article className="information-page findings-page">
     <header className="page-heading"><h1>结果与发现</h1></header>
-    <p className="findings-scope">本页汇总已发布的完整数据，其他页面的筛选不会改变这里的结果。评分先汇总同题的重复作答，再按题等权比较；耗时和 Token 只比较三组都有有效记录的共同题目。</p>
     <div className="summary-strip" aria-label="分析数据范围">
       <div><span>主要数据集</span><strong>{datasets.length}<small>独立量表</small></strong></div>
       <div><span>TOP-Bench 共同题目</span><strong>{topData ? topIds.length : '—'}<small>三策略完整配对</small></strong></div>

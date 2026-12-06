@@ -3,6 +3,7 @@ import { Alert, Box, Button, IconButton, MenuItem, Select, Slider, Tooltip } fro
 import { ArrowLeft, ArrowRight, Grid2X2, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
+import { FootnoteReference } from './PageFootnotes';
 import { ChartLegend, followChartCard } from './DetailCharts';
 import { ContextSection } from './ContextSection';
 import { groupsFor } from './data';
@@ -45,7 +46,7 @@ export function GomokuOverview() {
   };
   return <section className="dataset-card chart-panel" data-navigable onClick={event => followChartCard(event, duelHref)}>
     <div className="dataset-card-heading"><div className="dataset-icon"><Grid2X2 size={20} aria-hidden="true" /></div>
-      <div><h3><a href={duelHref}>五子棋对战</a></h3><span>{results.boardSize}×{results.boardSize} 棋盘 · 三模型两两交换先手</span></div>
+      <div><h3><a href={duelHref}>五子棋对战</a><FootnoteReference text={`${results.boardSize}×${results.boardSize} 棋盘 · 三模型两两交换先手`} /></h3></div>
       <Tooltip title="查看五子棋对战"><IconButton component="a" href={duelHref} aria-label="查看五子棋对战"><ArrowRight size={19} /></IconButton></Tooltip>
     </div>
     <ChartLegend title="对战模型" shape="bar" items={stats.map(row => ({ name: row.label, color: row.color }))} />

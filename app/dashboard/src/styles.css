@@ -113,7 +113,9 @@ h2 { font-size: 18px; font-weight: 700; }
   main[data-spotlight] [data-navigable][data-tilting]:hover {
     outline: 2px solid #234e7c;
     outline-offset: 1px;
+    border-color: transparent;
   }
+  main[data-spotlight] [data-navigable][data-tilting]:hover::after { opacity: 0; }
 }
 @media (any-hover: hover) and (prefers-reduced-motion: no-preference) {
   main :is(.dataset-card, .panel, .tb-strategy-card, .glass-band) { position: relative; }
@@ -678,3 +680,17 @@ footer a:hover { text-decoration: underline; }
 }
 
 .gomoku-replay > .panel-heading { align-items: center; }
+
+/* Supplemental chart notes are collected at the bottom of the current page. */
+.footnote-reference { display: inline; vertical-align: super; line-height: 0; font-size: .65em; margin-left: 4px; }
+.footnote-reference button { appearance: none; border: 0; background: none; color: var(--accent-blue); padding: 3px; min-width: 14px; font: inherit; font-weight: 500; line-height: 1; cursor: pointer; vertical-align: baseline; }
+.footnote-reference button:hover, .footnote-back:hover { text-decoration: underline; }
+.footnote-reference button:focus-visible, .footnote-back:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 3px; border-radius: 2px; }
+.page-footnotes { margin: 30px 0 0; padding: 20px 0 4px; border-top: 1px solid #bdcddb; color: #495b73; font-size: 12px; line-height: 1.85; }
+.page-footnotes h2 { font-size: 12px; color: #495b73; margin: 0 0 10px; font-weight: 600; }
+.page-footnotes ol { margin: 0; padding-left: 24px; }
+.page-footnotes li { margin-bottom: 10px; padding-left: 3px; scroll-margin-block: 60px; overflow-wrap: anywhere; }
+.page-footnotes li:focus { outline: 2px solid #7298bf; outline-offset: 5px; border-radius: 2px; }
+.footnote-back { appearance: none; border: 0; padding: 0 2px; background: none; color: var(--accent-blue); font: inherit; cursor: pointer; white-space: nowrap; }
+.page-source-footer { justify-content: flex-end; }
+@media (max-width: 650px) { .page-footnotes { margin-top: 24px; padding-top: 16px; } }

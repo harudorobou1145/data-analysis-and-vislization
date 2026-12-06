@@ -1,6 +1,7 @@
 import { Alert, Box, Button } from '@mui/material';
 import { ArrowLeft } from 'lucide-react';
 import { Chart } from './Chart';
+import { FootnoteReference } from './PageFootnotes';
 import { median } from './data';
 import publishedRows from '../../../data/processed/bilingual-math/gpt-6.1-sol/results.json';
 
@@ -42,7 +43,7 @@ export function LanguagePilot({ onBack }: { onBack: () => void }) {
       <div><span>共同有效 / 题目总数</span><strong>{comparable.length}<small>/ {pairs.length} 题</small></strong></div>
     </div>
     <section className="panel">
-      <div className="panel-heading"><div><h3>同题正确数</h3><p>每题每种语言各答一次，独立上下文，按最终整数判分。</p></div></div>
+      <div className="panel-heading"><div><h3>同题正确数<FootnoteReference text="每题每种语言各答一次，独立上下文，按最终整数判分。" /></h3></div></div>
       <Chart label="中文和英文提示的同题正确数" height={230} option={{
         grid: { left: 45, top: 30, right: 22, bottom: 30 },
         xAxis: { type: 'category', data: languages.map(([, label]) => label) },

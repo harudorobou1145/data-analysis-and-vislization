@@ -2,6 +2,7 @@ import { IconButton, Tooltip } from '@mui/material';
 import { ArrowRight, UsersRound } from 'lucide-react';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
+import { FootnoteReference } from './PageFootnotes';
 import { ChartLegend, followChartCard } from './DetailCharts';
 import { collaborativeConfigKeys, collaborativeConfigLabel, commonScenarioIds } from './collaborative-data';
 import type { Mode } from './data';
@@ -30,7 +31,7 @@ export function CollaborativeOverview({ mode }: { mode: Mode }) {
   return <section className="dataset-card chart-panel" data-navigable onClick={event => followChartCard(event, href)}>
     <div className="dataset-card-heading">
       <div className="dataset-icon"><UsersRound size={20} aria-hidden="true" /></div>
-      <div><h3><a href={href}>协作实验</a></h3><span>交互协作 · 共同场景通过率 (%)</span></div>
+      <div><h3><a href={href}>协作实验</a><FootnoteReference text="交互协作 · 共同场景通过率 (%)" /></h3></div>
       <Tooltip title="查看协作实验"><IconButton component="a" href={href} aria-label="查看协作实验"><ArrowRight size={19} /></IconButton></Tooltip>
     </div>
     <ChartLegend title="协作实验" shape="bar" items={conditions} />

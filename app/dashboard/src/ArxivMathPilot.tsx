@@ -3,6 +3,7 @@ import { Alert, Box, Button, Chip, IconButton, Tooltip, Table, TableBody, TableC
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, Clock3, Languages, Layers3 } from 'lucide-react';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
+import { FootnoteReference } from './PageFootnotes';
 import { ChartLegend, followChartCard } from './DetailCharts';
 import { ContextSection } from './ContextSection';
 import { format, median } from './data';
@@ -73,7 +74,7 @@ export function ArxivMathOverview() {
   const { matched } = languageScores(result);
   return <section className="dataset-card chart-panel" data-navigable onClick={event => followChartCard(event, overviewHref)}>
     <div className="dataset-card-heading"><div className="dataset-icon"><Languages size={20} aria-hidden="true" /></div>
-      <div><h3><a href={overviewHref}>语言对照 · ArXivMath</a></h3><span>数学推理 · 中文、日语与英文提示</span></div>
+      <div><h3><a href={overviewHref}>语言对照 · ArXivMath</a><FootnoteReference text="数学推理 · 中文、日语与英文提示" /></h3></div>
       <Tooltip title="查看语言对照"><IconButton component="a" href={overviewHref} aria-label="查看语言对照"><ArrowRight size={19} /></IconButton></Tooltip>
     </div>
     <ChartLegend title="提示语言" shape="bar" items={languageLegend} />
@@ -167,7 +168,7 @@ function ResourceChart({ cases, metric, title }: { cases: Task[]; metric: Metric
   </Box>;
 }
 
-function LanguageOverview({ result, entry }: { result: PilotResults; entry: React.Ref<HTMLAnchorElement> }) {
+function LanguageOverview({ result, entry, visible }: { result: PilotResults; entry: React.Ref<HTMLAnchorElement>; visible: boolean }) {
   const [token, setToken] = useState<TokenMetric>('total');
   const tokenName = tokenOptions.find(([key]) => key === token)?.[1];
   const matchedScores = result.cases.filter(task => languages.every(({ key }) => typeof task.responses[key].correct === 'boolean'));
@@ -177,7 +178,7 @@ function LanguageOverview({ result, entry }: { result: PilotResults; entry: Reac
     <Box component="section" className="panel chart-panel" aria-labelledby="language-comparison-title">
       <div className="panel-heading">
         <div>
-          <h2 id="language-comparison-title">中日英同题对照</h2>
+          <h2 id="language-comparison-title">中日英同题对照<FootnoteReference enabled={visible} text="每种提示语言独立作答。缺测留空，总 Token 为接口记录的输入与输出之和。" /></h2>
           <p>{result.cases.length} 道题 · 已回收 {result.answer_count}/{result.planned_count} 次作答 · {changes.length} 道同题的判分随语言变化</p>
         </div>
       </div>
@@ -215,9 +216,6 @@ function LanguageOverview({ result, entry }: { result: PilotResults; entry: Reac
             </Box>
             <ResourceChart cases={result.cases} metric={token} title={`逐题 Token 消耗（${tokenName}）`} />
           </Box>
-        </Box>
-        <Box component="p" sx={{ m: 0, mt: 1.5, fontSize: '0.75rem', color: 'text.secondary' }}>
-          每种提示语言独立作答。缺测留空，总 Token 为接口记录的输入与输出之和。
         </Box>
       </Box>
     </Box>
@@ -343,7 +341,7 @@ function ArxivMathResults({ result, records, onBack }: { result: PilotResults; r
       <div><span>同题判分发生变化</span><strong>{changed}<small>道题</small></strong></div>
       <div><span>提示语言</span><strong>{languages.length}<small>种 · 独立作答</small></strong></div>
     </div>
-    <Box hidden={records}><LanguageOverview result={result} entry={entry} /></Box>
+    <Box hidden={records}><LanguageOverview result={result} entry={entry} visible={!records} /></Box>
     {records && <LanguageRecords result={result} />}
   </div>;
 }

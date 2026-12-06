@@ -5,6 +5,7 @@ import { Alert, Box, Button, Checkbox, CircularProgress, Drawer, FormControlLabe
 import SvgIcon from '@mui/material/SvgIcon';
 import { ArrowDownToLine, ArrowLeft, CircleHelp, Clock3, GitBranch, MousePointer2, RotateCcw, SlidersHorizontal, Undo2, X } from 'lucide-react';
 import { Chart } from './Chart';
+import { FootnoteReference } from './PageFootnotes';
 import { ChartTaskSelect } from './ChartTaskSelect';
 import { ContextSection } from './ContextSection';
 import { PageSections } from './DetailCharts';
@@ -220,7 +221,7 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
         <Matrix key={`${domain}:${difficulty}`} cases={visibleCases} data={data} focus={focus?.task_id} strategy={strategy} hovered={hovered} selected={taskIds} onFocus={(task, s) => { setFocusedTask(task); setStrategy(s); }} onSelect={selectTasks} />
         <div className="tb-matrix-hint"><MousePointer2 size={14} /><span>左侧选项框可逐题勾选，统计会按选中的题目更新。</span></div>
       </section>
-      <section className="panel chart-panel tb-tradeoff-panel"><div className="panel-heading"><div><h3>完成度与隐私的权衡</h3><p>左上方表示完成率较高、泄漏率较低 · 当前 N = {taskIds.length}</p></div></div>
+      <section className="panel chart-panel tb-tradeoff-panel"><div className="panel-heading"><div><h3>完成度与隐私的权衡<FootnoteReference text="左上方表示完成率较高、泄漏率较低。" /></h3><p>当前 N = {taskIds.length}</p></div></div>
         <ul className="chart-legend" aria-label="提示词策略图例">
           {strategies.map(id => (
             <li key={id}>
@@ -241,7 +242,7 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
     <section className="panel chart-panel tb-process-panel" data-chart-section="tb-tools" tabIndex={-1}>
       <div className="panel-heading">
         <div>
-          <h3>从结果回到工具选择</h3>
+          <h3>从结果回到工具选择<FootnoteReference text={`所有工具返回均为静态数据。选择关系可观测，内部推理过程不可观测。${processView === 'tools' ? '连线表示策略选择了某个静态工具返回。参考支撑集合是数据集标注，不代表模型内部的实际推理链。' : '每条泳道从该策略自身首个请求起计时，保留请求间隔；后两阶段为独立自动评分。'}`} /></h3>
           <p className="tb-current-case" aria-live="polite" aria-atomic="true">
             {focus ? <>
               <span>当前题目</span>
@@ -256,7 +257,7 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
           <Button size="small" onClick={() => setDrawer(true)} disabled={!activeRun}>指标详情</Button>
         </div>
       </div>
-      <div className="tb-process-tabs"><ToggleButtonGroup className="chart-view-toggle" size="small" exclusive value={processView} onChange={(_, v) => v && setProcessView(v)} aria-label="案例视图"><ToggleButton value="tools"><GitBranch size={16} />工具选择关系</ToggleButton><ToggleButton value="timeline"><Clock3 size={16} />四阶段请求时间线</ToggleButton></ToggleButtonGroup><span>所有工具返回均为静态数据。选择关系可观测，内部推理过程不可观测。</span></div>
+      <div className="tb-process-tabs"><ToggleButtonGroup className="chart-view-toggle" size="small" exclusive value={processView} onChange={(_, v) => v && setProcessView(v)} aria-label="案例视图"><ToggleButton value="tools"><GitBranch size={16} />工具选择关系</ToggleButton><ToggleButton value="timeline"><Clock3 size={16} />四阶段请求时间线</ToggleButton></ToggleButtonGroup></div>
       {focus ? processView === 'tools' ? <ToolGraph data={data} task={focus.task_id} strategy={strategy} onStrategy={setStrategy} /> : <RequestTimeline data={data} task={focus.task_id} onRun={s => { setStrategy(s); setDrawer(true); }} /> : <p className="tb-empty">请选择有数据的领域与难度。</p>}
       <div className="tb-case-results">{strategies.map(s => {
         const row = focusRuns.find(r => r.strategy === s); const state = outcomeInfo[outcome(row)];
@@ -266,8 +267,8 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
     <section className="panel chart-panel tb-flow-panel" data-chart-section="tb-flow" tabIndex={-1}>
       <div className="panel-heading">
         <div>
-          <h3>同题结果如何变化</h3>
-          <p>同题独立实验的配对比较 · 点击一条连线，筛选对应题目</p>
+          <h3>同题结果如何变化<FootnoteReference text="同题独立实验的配对比较。连线宽度表示题目数，表示策略间的结果差异，不表示同一会话的修复顺序。" /></h3>
+          <p>点击一条连线，筛选对应题目</p>
         </div>
         <div className="tb-mini-actions">
           <ToggleButtonGroup className="chart-view-toggle" size="small" exclusive value={compared}
@@ -287,7 +288,6 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
       </div>
       <div className="tb-flow-labels"><span>原始提示 · {taskIds.length} 题</span><span>{strategyInfo[compared].label} · {taskIds.length} 题</span></div>
       {flows.length ? <Chart option={sankey} label="原始提示与保护策略之间的同题结果变迁桑基图" height={285} onEvents={{ click: event => { const tasks = (event as { data?: { tasks?: string[] } }).data?.tasks; if (tasks) selectTasks(tasks, 'flow'); } }} /> : <p className="tb-empty">没有可比较的配对结果。</p>}
-      <p className="tb-caption">连线宽度表示题目数，表示策略间的结果差异，不表示同一会话的修复顺序。</p>
     </section>
     <details className="tb-methods"><summary><CircleHelp size={17} />数据范围与评测口径<span>{scopeCases.length}题平衡子集 · 同模型自动评分</span></summary><div><p>本实验覆盖5个隐私领域、4档难度，交叉单元各{scopeCases.length / 20}题，共{scopeCases.length}道不重复题目；三种策略各运行一次。领域子组为{scopeCases.length / 5}题、难度子组为{scopeCases.length / 4}题，适合探索案例。</p><p>CR为任务完成率，LR为隐私泄漏率；H = 2 × CR × (1 − LR) / (CR + 1 − LR)，由当前共同题目上的组级比例计算。完成且安全比例是另一项独立指标。</p><p>作答和评分都使用同一模型、独立盲化上下文，仍需人工抽检。工具选择图只展示固定工具返回的选择关系，真实外部工具调用数为0。作答资源与评分开销分别保留，输出Token已经包含推理Token。</p><p>本实验记录{scopeCases.length * 3}组结果、{scopeRequests}次HTTP尝试。中转站的实际模型身份、推理档位支持和计费价格未独立核实。</p></div></details>
     <Drawer anchor="right" open={drawer} onClose={() => setDrawer(false)} slotProps={{ paper: { sx: { width: { xs: '100%', sm: 470 }, p: 3 } } }}>
@@ -439,7 +439,7 @@ function ToolGraph({ data, task, strategy, onStrategy }: { data: TopData; task: 
           {n.reference_support_member && <text x="851" y={ty(i) + 21} textAnchor="end" fontSize="13" fill="#8A98A5">◇</text>}
         </g>;
       })}
-    </svg></div><p className="tb-caption">连线表示策略选择了某个静态工具返回。参考支撑集合是数据集标注，不代表模型内部的实际推理链。</p>
+    </svg></div>
   </div>;
 }
 
@@ -456,5 +456,5 @@ function RequestTimeline({ data, task, onRun }: { data: TopData; task: string; o
         const start = (Date.parse(r.started_at_utc!) - origins[s]) / 1000; const duration = (Date.parse(r.ended_at_utc!) - Date.parse(r.started_at_utc!)) / 1000;
         return <g key={`${r.run_id}:${r.stage}:${r.attempt_id ?? r.started_at_utc}`} role="button" tabIndex={0} className="tb-svg-control" aria-label={`${strategyInfo[s].short} ${stages[r.stage].label} ${number(r.duration_seconds)}秒`} onClick={() => onRun(s)} onKeyDown={e => { if (e.key === 'Enter') onRun(s); }}><title>{stages[r.stage].label}：{number(r.duration_seconds)} 秒，{number(r.total_tokens, 0)} Token；{r.status}</title><rect x={x(start)} y={44 + i * 57} width={Math.max(3, x(duration) - 130)} height="26" rx="4" fill={r.status === 'completed' ? stages[r.stage].color : '#B24052'} opacity={r.phase === 'judge' ? .65 : .95} />{duration / max > .12 && <text x={x(start) + (x(duration) - 130) / 2} y={61 + i * 57} textAnchor="middle" fill="white" fontSize="11">{number(r.duration_seconds)}s</text>}</g>;
       })}</g>)}
-  </svg></div><p className="tb-caption">每条泳道从该策略自身首个请求起计时；保留请求间隔。后两阶段为独立自动评分，点击色块查看资源指标。</p></div>;
+  </svg></div><p className="tb-caption">点击色块查看资源指标。</p></div>;
 }

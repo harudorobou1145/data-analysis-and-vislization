@@ -3,6 +3,7 @@ import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { ArrowUpRight, Clock3, Hash, Layers3 } from 'lucide-react';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
+import { FootnoteReference } from './PageFootnotes';
 import { efficiencyFrontier, format, pairedMetrics } from './data';
 import type { ComparisonMetric, Dataset, Group, Mode, Row } from './data';
 
@@ -32,8 +33,7 @@ export function ComparisonMatrix({ datasets, rows, mode, groups }: {
     <section className="panel comparison-stack" aria-labelledby="comparison-matrix-heading">
       <div className="panel-heading">
         <div>
-          <h2 id="comparison-matrix-heading">数据集指标比较</h2>
-          <p>各行按同题比较，显示有记录的条件。点击数据集查看图表。</p>
+          <h2 id="comparison-matrix-heading">数据集指标比较<FootnoteReference text={`各行按同题比较，显示有记录的条件。点击数据集查看图表。${metric === 'score' ? '每题先汇总重复作答，再对共同题目取平均。条长按该数据集满分计算。' : '每题先汇总重复作答，再对共同题目取中位数。每行最长的条代表该行最高消耗。'}`} /></h2>
         </div>
         <ToggleButtonGroup className="metric-switch" size="small" exclusive value={metric} aria-label="比较矩阵指标"
           onChange={(_, value: ComparisonMetric | null) => { if (value) setMetric(value); }}>
@@ -74,10 +74,6 @@ export function ComparisonMatrix({ datasets, rows, mode, groups }: {
           })}</tbody>
         </table>
       </div>
-      <p className="comparison-caption" aria-live="polite">
-        {metric === 'score' ? '每题先汇总重复作答，再对共同题目取平均。条长按该数据集满分计算。'
-          : '每题先汇总重复作答，再对共同题目取中位数。每行最长的条代表该行最高消耗。'}
-      </p>
     </section>
   );
 }

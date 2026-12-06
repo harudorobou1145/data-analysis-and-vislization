@@ -3,6 +3,7 @@ import { Alert, Box, Button, ListItemButton, ToggleButton, ToggleButtonGroup } f
 import { ArrowLeft, ArrowUpRight, BarChart3, Grid2X2, Shuffle, Table2 } from 'lucide-react';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
+import { FootnoteReference } from './PageFootnotes';
 import { ChartLegend, followChartCard } from './DetailCharts';
 import { ContextSection } from './ContextSection';
 import { ScenarioOncoPrint } from './ScenarioOncoPrint';
@@ -94,7 +95,7 @@ export function CollaborativePage({ mode }: { mode: Mode }) {
     })),
   };
   return <div className="information-page collaborative-page">
-    <div className="page-heading"><div><h1>协作实验</h1><p>{mode === 'depth' ? '思考深度 · 固定 GPT 6.1 Sol' : '不同模型 · 固定 High 档'} ｜ collaborative10 · Seed 0</p></div></div>
+    <div className="page-heading"><div><h1>协作实验<FootnoteReference text="来源：collaborative10 批次评分报告。只展示场景标识与评测判定。" /></h1><p>{mode === 'depth' ? '思考深度 · 固定 GPT 6.1 Sol' : '不同模型 · 固定 High 档'} ｜ collaborative10 · Seed 0</p></div></div>
     <div data-chart-section="collaborative-context" tabIndex={-1}>
       <ContextSection title="实验内容说明">
         <p>在 collaborative10 的 10 个场景中，先通过独做评测检查模型的任务能力，再比较正常协作与受扰协作条件下的通过情况，观察干扰带来的表现变化。</p>
@@ -157,15 +158,13 @@ export function CollaborativePage({ mode }: { mode: Mode }) {
       </div>
       </div>
     </div>
-    <p className="collaborative-source">来源：collaborative10 批次评分报告。只展示场景标识与评测判定。</p>
   </div>;
 }
 
 function CollaborativeHeading({ id, title, subtitle, preview, onOpen }: { id: string; title: string; subtitle: string; preview: boolean; onOpen: () => void }) {
   return <div className={preview ? 'panel-heading' : 'collaborative-panel-heading'}><div>
-    {preview ? <h3 id={id}><button type="button" className="chart-card-link" onClick={onOpen}>{title}<ArrowUpRight size={16} aria-hidden="true" /></button></h3>
-      : <h2 id={id}>{title}</h2>}
-    <p>{subtitle}</p>
+    {preview ? <h3 id={id}><button type="button" className="chart-card-link" onClick={onOpen}>{title}<ArrowUpRight size={16} aria-hidden="true" /></button><FootnoteReference text={subtitle} /></h3>
+      : <h2 id={id}>{title}<FootnoteReference text={subtitle} /></h2>}
   </div></div>;
 }
 
