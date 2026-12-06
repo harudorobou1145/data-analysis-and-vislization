@@ -13,9 +13,42 @@ type NotesContext = {
   unregister: (id: string) => void;
 };
 const Context = createContext<NotesContext | null>(null);
-function focusAndScroll(element: HTMLElement | null) {
-  element?.focus({ preventScroll: true });
-  element?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+function targetFor(element: HTMLElement): HTMLElement {
+  return element.closest<HTMLElement>('h1,h2,h3,h4,h5,h6')
+    ?? element.closest<HTMLElement>('table')
+    ?? element.closest<HTMLElement>('.panel, .dataset-card, section')
+    ?? element.parentElement
+    ?? element;
+}
+
+function flashElement(target: HTMLElement) {
+  target.classList.remove('footnote-target-flash');
+  void target.offsetWidth;
+  target.classList.add('footnote-target-flash');
+  window.setTimeout(() => target.classList.remove('footnote-target-flash'), 1700);
+}
+
+function afterScrollSettled(callback: () => void) {
+  let last = window.scrollY;
+  let stable = 0;
+  let frames = 0;
+  const tick = () => {
+    const current = window.scrollY;
+    if (Math.abs(current - last) < 1) stable += 1;
+    else { stable = 0; last = current; }
+    frames += 1;
+    if (stable >= 6 || frames > 300) callback();
+    else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function focusAndScroll(element: HTMLElement | null, flash = false) {
+  if (!element) return;
+  element.focus({ preventScroll: true });
+  const target = flash ? targetFor(element) : element;
+  target.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  if (flash) afterScrollSettled(() => flashElement(target));
 }
 
 export function PageFootnotes({ children }: { children: ReactNode }) {
@@ -44,7 +77,7 @@ export function PageFootnotes({ children }: { children: ReactNode }) {
           {linkIndex > 0 && '、'}<a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`${link.label}（在新标签页打开）`}>{link.label}</a>
           {link.publication && <>（{link.publication.label} <time dateTime={link.publication.date}>{link.publication.date}</time>）</>}
         </Fragment>)}。{' '}</span>}
-        <button type="button" className="footnote-back" aria-label={`返回注释 ${index + 1} 的标题`} onClick={() => focusAndScroll(note.reference)}>返回标题</button>
+        <button type="button" className="footnote-back" aria-label={`返回注释 ${index + 1} 的标题`} onClick={() => focusAndScroll(note.reference, true)}>返回标题</button>
       </li>)}</ol>
     </section>}
   </Context.Provider>;
