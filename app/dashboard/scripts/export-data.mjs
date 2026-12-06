@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exportTopbench } from './export-topbench.mjs';
+import { humanTrace, readHumanEvents } from './export-humaneval.mjs';
 
 export const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const models = ['gpt-6.1-sol', 'gpt-6-luna', 'deepseek-flash'];
@@ -102,6 +103,7 @@ export function exportData(dataRoot) {
       const text = fs.readFileSync(file, 'utf8');
       const records = code ? JSON.parse(text) : text.trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
       const traces = definition.id === 'alfworld' ? readStepEvents(directory) : null;
+      const humanEvents = definition.id === 'humanevalplus' ? readHumanEvents(directory) : null;
       for (const row of records) {
         const accepted = code ? row.phase === 'initial' : (definition.kind === '预实验' || row.phase === 'formal');
         if (!accepted) {
@@ -110,6 +112,7 @@ export function exportData(dataRoot) {
           continue;
         }
         const record = normalize(row, definition, code ? 'xwb' : 'wty');
+        if (humanEvents) Object.assign(record, humanTrace(row, humanEvents.get(row.run_id), dataRoot));
         const steps = traces?.get(row.run_id);
         if (steps?.length && steps.length === record.environmentSteps && new Set(steps.map(step => step.event_index)).size === steps.length) {
           record.stepTrace = steps.sort((left, right) => left.event_index - right.event_index)

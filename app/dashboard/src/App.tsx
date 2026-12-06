@@ -5,6 +5,8 @@ import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, BrainCircuit
 import { Chart } from './Chart';
 import { ContextSection } from './ContextSection';
 import { ComparisonMatrix } from './ExperimentComparison';
+import { humanChartId } from './humaneval-data';
+import { HumanEvalAnalysis } from './HumanEvalAnalysis';
 import { DetailCharts, PageSections, scoreOption } from './DetailCharts';
 import type { TokenMetric } from './DetailCharts';
 import { downloadRows, format, groupKey, groupsFor, inMode, matchingTasks, mean, median, modelNames, overviewStats, taskMean } from './data';
@@ -51,7 +53,7 @@ function AppState() {
   const hash = new URLSearchParams(location.hash.slice(1));
   const dataset = hash.get('dataset') ?? 'overview';
   const requestedChart = hash.get('chart');
-  const chart = dataset === 'humanevalplus' && requestedChart === 'test-results' ? undefined : requestedChart ?? undefined;
+  const chart = dataset === 'humanevalplus' ? humanChartId(requestedChart) : requestedChart ?? undefined;
   const records = hash.get('view') === 'records';
   const direction: ComparisonDirection = dataset === duelItem.id ? 'models' : isPromptDataset(dataset) || (hash.get('mode') === 'prompts' && dataset !== collaborativeItem.id) ? 'prompts' : hash.get('mode') === 'models' ? 'models' : 'depth';
   return { mode: (direction === 'models' ? 'models' : 'depth') as Mode, direction, dataset: ['gsm8k', 'mt_bench'].includes(dataset) ? 'overview' : dataset, chart, records };
@@ -373,8 +375,8 @@ function Detail({ dataset, data, mode, groups, chartId, records, onBack }: { dat
       ))}
     </div>
     {!rows.length && <Alert severity="info" sx={{ mb: 2 }}>当前筛选没有可比较记录。可调整任务类型或实验条件。</Alert>}
-    {!records && <><DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} detailId={chartId}
-      token={token} onTokenChange={setToken} />
+    {!records && <>{dataset.id === 'humanevalplus' ? <HumanEvalAnalysis detailId={chartId} dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} /> : <DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} detailId={chartId}
+      token={token} onTokenChange={setToken} />}
     <div className="method-note"><FlaskConical size={19} /><p>散点仅表示观测关联，不代表因果关系。共同题目取当前有数据条件的已评分题目交集，未出现的条件仍显示缺测；主观分、准则分和成功率不可跨数据集直接比较。</p></div>
     {!chartId && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}><Button component="a" href={recordsHref} ref={recordsEntry} variant="outlined" endIcon={<ChevronRight size={16} />}>数据详情</Button></Box>}
     </>}

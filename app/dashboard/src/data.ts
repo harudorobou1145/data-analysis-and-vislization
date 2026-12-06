@@ -1,3 +1,8 @@
+export type ToolEvent = {
+  order: number; kind: 'read' | 'write' | 'command' | 'other'; error: boolean | null;
+  at: number | null; seconds: number | null; exitCode: number | null; timedOut: boolean | null;
+  operation: string; feedback: string;
+};
 export type Row = {
   id: string; dataset: string; model: string; effort: string; rawEffort: string; task: string;
   type: string; phase: string; score: number | null; seconds: number | null;
@@ -6,6 +11,7 @@ export type Row = {
   environmentSteps?: number | null; invalidActions?: number | null; repeatedActions?: number | null;
   stepTrace?: (boolean | null)[];
   baseStatus?: 'pass' | 'fail' | null; plusStatus?: 'pass' | 'fail' | null;
+  toolCalls?: number | null; toolTrace?: ToolEvent[]; toolTraceComplete?: boolean; toolTimeValid?: boolean; toolAuditVerified?: boolean;
 };
 export type Dataset = { id: string; name: string; kind: string; metric: string; max: number; note: string };
 export type RepairChain = {

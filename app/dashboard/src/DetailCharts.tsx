@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import type { EChartsOption, TooltipComponentOption } from 'echarts';
 import { Box, Button, Dialog, DialogContent, DialogTitle, IconButton, ListItemButton, MenuItem, Pagination, Select, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { ArrowLeft, ArrowUpRight, BarChart3, Clock3, Grid2X2, Hash, LineChart, Workflow, X, ZoomIn } from 'lucide-react';
@@ -629,6 +630,50 @@ export function followChartCard(event: MouseEvent<HTMLElement>, destination: str
   else location.hash = destination;
 }
 
+export function chartHref(id?: string, task?: string) {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (id) hash.set('chart', id); else hash.delete('chart');
+  if (task) hash.set('task', task);
+  return `#${hash}`;
+}
+
+export function ChartWorkspace({ views, detailId, children, className = '' }: {
+  views: { id: string; title: string; icon: LucideIcon }[];
+  detailId?: string; children: ReactNode; className?: string;
+}) {
+  const activeDetail = views.find(view => view.id === detailId)?.id;
+  const previousDetail = useRef<string | undefined>(undefined);
+  const detailBack = useRef<HTMLButtonElement>(null);
+  const chartResults = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = previousDetail.current;
+    previousDetail.current = activeDetail;
+    if (activeDetail) {
+      detailBack.current?.focus({ preventScroll: true });
+      detailBack.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    } else if (previous) {
+      const link = chartResults.current?.querySelector<HTMLAnchorElement>(`[data-chart-section="${previous}"] .chart-card-link`);
+      link?.focus({ preventScroll: true });
+      link?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }, [activeDetail]);
+  return <div className={`chart-workspace ${className}`}>
+    <nav className="chart-navigation" aria-label="图表视图">
+      <h2>图表视图</h2>
+      <ListItemButton component="a" href={chartHref()} className="chart-nav-item" selected={!activeDetail} aria-current={!activeDetail ? 'page' : undefined}>
+        <Grid2X2 size={17} aria-hidden="true" /><span>总览</span>
+      </ListItemButton>
+      {views.map(({ id, title, icon: Icon }) => <ListItemButton key={id} component="a" href={chartHref(id)} className="chart-nav-item" selected={activeDetail === id} aria-current={activeDetail === id ? 'page' : undefined}>
+        <Icon size={17} aria-hidden="true" /><span>{title}</span>
+      </ListItemButton>)}
+    </nav>
+    <div className="chart-results" ref={chartResults}>
+      {activeDetail && <Button className="chart-detail-back" ref={detailBack} size="small" startIcon={<ArrowLeft size={15} />} onClick={() => { location.hash = chartHref(); }} sx={{ mb: 1.5 }}>返回数据集</Button>}
+      {children}
+    </div>
+  </div>;
+}
+
 export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTokenChange, detailId }: {
   dataset: Dataset;
   mode: Mode;
@@ -682,53 +727,11 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
   });
   const detailView = views.find(chart => chart.id === detailId);
   const activeDetail = detailView?.id;
-  const previousDetail = useRef<ChartId | undefined>(undefined);
-  const detailBack = useRef<HTMLButtonElement>(null);
-  const chartResults = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const previous = previousDetail.current;
-    previousDetail.current = activeDetail;
-    if (activeDetail) {
-      detailBack.current?.focus({ preventScroll: true });
-      detailBack.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    } else if (previous) {
-      const link = chartResults.current?.querySelector<HTMLAnchorElement>(`[data-chart-section="${previous}"] .chart-card-link`);
-      link?.focus({ preventScroll: true });
-      link?.scrollIntoView({ block: 'center', behavior: 'instant' });
-    }
-  }, [activeDetail]);
   const overview = !detailView;
   const visibleCharts = detailView ? [detailView] : views;
-  function chartHref(id?: string) {
-    const hash = new URLSearchParams(location.hash.slice(1));
-    if (id) hash.set('chart', id);
-    else hash.delete('chart');
-    return `#${hash}`;
-  }
-  function closeChart() {
-    const hash = new URLSearchParams(location.hash.slice(1));
-    hash.delete('chart');
-    location.hash = hash.toString();
-  }
-
-
   return (
-    <div className="chart-workspace">
-      <nav className="chart-navigation" aria-label="图表视图">
-        <h2>图表视图</h2>
-        <ListItemButton component="a" href={chartHref()} className="chart-nav-item" selected={overview} aria-current={overview ? 'page' : undefined}>
-          <Grid2X2 size={17} aria-hidden="true" /><span>总览</span>
-        </ListItemButton>
-        {views.map(({ id, title, icon: Icon }) => (
-          <ListItemButton key={id} component="a" href={chartHref(id)} className="chart-nav-item" selected={activeDetail === id} aria-current={activeDetail === id ? 'page' : undefined}>
-            <Icon size={17} aria-hidden="true" />
-            <span>{title}</span>
-          </ListItemButton>
-        ))}
-      </nav>
-      <div className="chart-results" ref={chartResults}>
-        {detailView && <Button className="chart-detail-back" ref={detailBack} size="small" startIcon={<ArrowLeft size={15} />} onClick={closeChart} sx={{ mb: 1.5 }}>返回数据集</Button>}
-        <div className={overview ? 'detail-chart-grid chart-preview-grid' : 'detail-chart-grid single-chart'}>
+    <ChartWorkspace views={views} detailId={activeDetail}>
+      <div className={overview ? 'detail-chart-grid chart-preview-grid' : 'detail-chart-grid single-chart'}>
           {visibleCharts.map(chart => {
             const eligible = rows.filter(chart.includes);
             const observations = eligible.filter(row => !hidden.includes(groupKey(row, mode)));
@@ -775,8 +778,7 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
               </section>
             );
           })}
-        </div>
       </div>
-    </div>
+    </ChartWorkspace>
   );
 }
