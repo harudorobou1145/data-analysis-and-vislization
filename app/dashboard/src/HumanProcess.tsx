@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Chip, Drawer, FormControl, IconButton, InputLabel, MenuItem, Select, Slider, TextField, ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
 import { AlertTriangle, ChevronLeft, ChevronRight, FilePenLine, FileSearch, Terminal, Wrench, X } from 'lucide-react';
+import { ChartTaskSelect } from './ChartTaskSelect';
 import { format } from './data';
 import type { Group, Mode, Row, ToolEvent } from './data';
 import { behavior, byCondition, taskMatches, trace } from './humaneval-data';
@@ -44,30 +45,48 @@ export function HumanTimeline({ rows, mode, groups, selectedTask, onTask }: { ro
       </button>
     </Tooltip>;
   };
-  return <>
-    <div className="he-timeline-controls">
+  return <div className="he-timeline">
+    <div className="toolbar-controls he-timeline-controls">
       <TextField size="small" label="搜索题号" value={query} onChange={e => setQuery(e.target.value)} />
       <FormControl size="small"><InputLabel id="he-pattern-label">典型任务</InputLabel><Select labelId="he-pattern-label" label="典型任务" value={flag} onChange={e => setFlag(e.target.value)}>{flags.map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</Select></FormControl>
-      <FormControl size="small"><InputLabel id="he-task-label">题号</InputLabel><Select labelId="he-task-label" label="题号" value={actualTask} onChange={e => onTask(e.target.value)}>{tasks.length ? tasks.map(task => <MenuItem key={task} value={task}>{task}</MenuItem>) : <MenuItem value="">无匹配题目</MenuItem>}</Select></FormControl>
+      <ChartTaskSelect tasks={tasks} value={actualTask} onChange={onTask} label="题号" allLabel={tasks.length ? undefined : '无匹配题目'} />
       <div className="he-task-nav"><IconButton aria-label="上一题" disabled={index <= 0} onClick={() => onTask(tasks[index - 1])}><ChevronLeft size={18} /></IconButton><span>{index < 0 ? 0 : index + 1}/{tasks.length}</span><IconButton aria-label="下一题" disabled={index < 0 || index >= tasks.length - 1} onClick={() => onTask(tasks[index + 1])}><ChevronRight size={18} /></IconButton></div>
-      <ToggleButtonGroup size="small" exclusive value={layout} onChange={(_, value: string | null) => value && setLayout(value)} aria-label="调用过程展示模式"><ToggleButton value="order">调用顺序</ToggleButton><ToggleButton value="time" disabled={!timeAvailable}>真实时间</ToggleButton></ToggleButtonGroup>
+      <ToggleButtonGroup className="chart-view-toggle" size="small" exclusive value={layout} onChange={(_, value: string | null) => value && setLayout(value)} aria-label="调用过程展示模式"><ToggleButton value="order">调用顺序</ToggleButton><ToggleButton value="time" disabled={!timeAvailable}>真实时间</ToggleButton></ToggleButtonGroup>
     </div>
     <div className="he-example-row">{examples.map((r, i) => <Button key={r.id} size="small" variant="outlined" onClick={() => choose(r.task)}>{r.task} · {i === 0 ? '异常后再次写入' : '长路径未通过'}</Button>)}<span>典型任务筛选按任一当前条件匹配；保留同题的全部可见条件。</span></div>
     {timed && <div className="he-time-zoom"><span>时间缩放</span><Slider aria-label="真实时间缩放" size="small" min={6} max={40} value={scale} onChange={(_, value) => setScale(value as number)} /><span>{scale} px/s</span></div>}
-    {!tasks.length ? <Alert severity="info" sx={{ m: 2 }}>没有匹配题目，请调整题号或典型任务筛选。</Alert> : <div className="he-lanes-scroll" role="region" aria-label="同题三条件工具调用泳道，可横向滚动">
-      <div className="he-lanes-content" style={{ minWidth: trackWidth + 170 }}>
-        {timed && <div className="he-time-axis" style={{ marginLeft: 170, width: trackWidth }}>{Array.from({ length: Math.floor(horizon / 10) + 1 }, (_, i) => <span key={i} style={{ left: i * 10 * scale }}>{i * 10}s</span>)}</div>}
+    {!tasks.length ? <Alert severity="info">没有匹配题目，请调整题号或典型任务筛选。</Alert> : <div className="he-lanes-scroll" role="region" aria-label="同题三条件工具调用泳道，可横向滚动">
+      <div className="he-lanes-content" style={{ '--he-track-width': `${trackWidth}px` } as React.CSSProperties}>
+        {timed && <div className="he-time-axis">{Array.from({ length: Math.floor(horizon / 10) + 1 }, (_, i) => <span key={i} style={{ left: i * 10 * scale }}>{i * 10}s</span>)}</div>}
         {lanes.map(({ group, rows }) => {
           const row = rows[0];
-          if (!row) return <div key={group.key} className="he-lane"><div className="he-lane-label">{group.label}</div><Alert severity="info">该条件缺少同题记录。</Alert></div>;
-          const es = trace(row), ends: number[] = [], slots = es.map(e => { const x = (e.at ?? 0) * scale; let slot = ends.findIndex(end => x >= end); if (slot < 0) slot = ends.length; ends[slot] = x + 28; return slot; });
+          if (!row) return <div key={group.key} className="he-lane"><div className="he-lane-label">{group.label}</div><div className="he-lane-content"><Alert severity="info">该条件缺少同题记录。</Alert></div></div>;
+          const es = trace(row);
+          const ends: number[] = [];
+          const slots = timed ? es.map(event => {
+            const start = (event.at ?? 0) * scale;
+            const available = ends.findIndex(end => start >= end);
+            const slot = available === -1 ? ends.length : available;
+            ends[slot] = start + Math.max(32, (event.seconds ?? 0) * scale + 8);
+            return slot;
+          }) : [];
           return <div key={group.key} className="he-lane">
             <div className="he-lane-label"><strong><i style={{ background: group.color }} />{group.label}</strong><Chip size="small" variant="outlined" color={row.score === 100 ? 'success' : row.score === 0 ? 'error' : 'default'} label={row.score === 100 ? '官方通过' : row.score === 0 ? '官方未通过' : '官方判定缺失'} /><span>{format(row.toolCalls ?? null, 0)} 次调用 · {format(row.seconds, 1)} s</span><span>{format(row.total, 0)} 总 Token</span></div>
-            {row.toolTraceComplete !== true && <Alert severity="warning">工具日志不完整，以下仅展示已记录事件。</Alert>}
-            {timed ? <div className="he-time-track" style={{ width: trackWidth, height: Math.max(88, ends.length * 42 + 24) }}>{es.map((e, i) => <div key={e.order}>
-              {eventButton(row, e, { position: 'absolute', left: (e.at ?? 0) * scale, top: slots[i] * 42 + 8 })}
-              <div className="he-time-duration" style={{ left: (e.at ?? 0) * scale, top: slots[i] * 42 + 36, width: Math.max(1, (e.seconds ?? 0) * scale), background: e.error ? behavior.error.color : behavior[e.kind].color }} />
-            </div>)}</div> : <div className="he-order-track" style={{ width: trackWidth }}>{es.map((e, i) => <div className="he-order-event" key={e.order}>{i > 0 && <span className="he-event-connector" aria-hidden="true" />} {eventButton(row, e)}</div>)}{!es.length && <span>没有可展示的调用事件。</span>}</div>}
+            <div className="he-lane-content">
+              {row.toolTraceComplete !== true && <Alert severity="warning">工具日志不完整，以下仅展示已记录事件。</Alert>}
+              {timed ? <div className="he-time-track" style={{ height: Math.max(88, ends.length * 42 + 12) }}>
+                {es.map((event, i) => <div key={event.order}>
+                  {eventButton(row, event, { position: 'absolute', left: (event.at ?? 0) * scale, top: slots[i] * 42 + 8 })}
+                  <div className="he-time-duration" style={{ left: (event.at ?? 0) * scale, top: slots[i] * 42 + 36, width: Math.max(1, (event.seconds ?? 0) * scale), background: event.error ? behavior.error.color : behavior[event.kind].color }} />
+                </div>)}
+              </div> : <div className="he-order-track">
+                {es.map((event, i) => <div className="he-order-event" key={event.order}>
+                  {i > 0 && <span className="he-event-connector" aria-hidden="true" />}
+                  {eventButton(row, event)}
+                </div>)}
+                {!es.length && <span>没有可展示的调用事件。</span>}
+              </div>}
+            </div>
           </div>;
         })}
       </div>
@@ -89,5 +108,5 @@ export function HumanTimeline({ rows, mode, groups, selectedTask, onTask }: { ro
         <Alert severity="info" sx={{ mt: 2 }}>操作与反馈仅发布规则生成的摘要；完整命令、文件路径、代码及原始输出不进入前端。</Alert>
       </>}
     </Drawer>
-  </>;
+  </div>;
 }

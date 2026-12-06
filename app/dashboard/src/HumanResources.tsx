@@ -87,11 +87,11 @@ export function HumanResources({ rows, mode, groups, onTask }: { rows: Row[]; mo
     <Tabs value={tab} onChange={(_, value: number) => setTab(value)} variant="scrollable" scrollButtons="auto" aria-label="资源分析视图" className="he-resource-tabs">
       {['消耗分布', '多维关联', 'Token 构成'].map(label => <Tab key={label} label={label} />)}
     </Tabs>
-    {tab !== 2 && <div className="he-resource-controls">
+    {tab !== 2 && <div className="toolbar-controls he-resource-controls">
       <FormControl size="small"><InputLabel id="he-token-label">Token 指标</InputLabel><Select labelId="he-token-label" label="Token 指标" value={metric} onChange={e => setMetric(e.target.value)}>
         {Object.entries(metricLabels).map(([key, label]) => <MenuItem key={key} value={key}>{label}</MenuItem>)}
       </Select></FormControl>
-      <ToggleButtonGroup size="small" exclusive value={log ? 'log' : 'linear'} onChange={(_, value: string | null) => value && setLog(value === 'log')} aria-label="资源坐标尺度"><ToggleButton value="linear">线性</ToggleButton><ToggleButton value="log">对数</ToggleButton></ToggleButtonGroup>
+      <ToggleButtonGroup className="chart-view-toggle" size="small" exclusive value={log ? 'log' : 'linear'} onChange={(_, value: string | null) => value && setLog(value === 'log')} aria-label="资源坐标尺度"><ToggleButton value="linear">线性</ToggleButton><ToggleButton value="log">对数</ToggleButton></ToggleButtonGroup>
     </div>}
     {!rows.length ? <Alert severity="info" sx={{ m: 2 }}>当前没有可比较的实验记录。</Alert> : tab === 0 ? <>
       <div className="he-box-grid"><div><h4>{metricLabels[metric]}</h4><Chart option={boxes(rows, mode, groups, metric, log, true)} label={`${metricLabels[metric]}横向箱线图`} height={240} /></div><div><h4>任务耗时</h4><Chart option={boxes(rows, mode, groups, 'seconds', log, smallScreen)} label="任务耗时横向箱线图" height={240} /></div></div>
