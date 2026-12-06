@@ -2,9 +2,9 @@ import { DatasetSourceReference } from './DatasetSourceReference';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import type { EChartsOption } from 'echarts';
-import { Alert, Box, Button, Checkbox, CircularProgress, Drawer, FormControlLabel, IconButton, MenuItem, Select, ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
+import { Alert, Box, Button, Checkbox, CircularProgress, Drawer, FormControlLabel, IconButton, MenuItem, Select, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
 import SvgIcon from '@mui/material/SvgIcon';
-import { ArrowDownToLine, ArrowLeft, CircleHelp, Clock3, GitBranch, MousePointer2, RotateCcw, Undo2, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ChevronRight, CircleHelp, Clock3, GitBranch, MousePointer2, RotateCcw, Undo2, X } from 'lucide-react';
 import { Chart } from './Chart';
 import { FootnoteReference } from './PageFootnotes';
 import { ChartTaskSelect } from './ChartTaskSelect';
@@ -40,7 +40,7 @@ const stages: Record<string, { label: string; color: string }> = {
 };
 const knownOutcomes = Object.keys(outcomeInfo).filter(s => s !== 'unknown') as Outcome[];
 
-export default function TopBenchPage({ onBack }: { onBack: () => void }) {
+export default function TopBenchPage({ onBack, records }: { onBack: () => void; records?: boolean }) {
   const [data, setData] = useState<TopData | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -53,6 +53,7 @@ export default function TopBenchPage({ onBack }: { onBack: () => void }) {
   }, []);
   if (error) return <Alert severity="error">TOP-Bench 数据加载失败：{error}<Button onClick={() => location.reload()}>重新加载</Button></Alert>;
   if (!data) return <Box sx={{ py: 12, textAlign: 'center' }}><CircularProgress /><p>加载提示词实验…</p></Box>;
+  if (records) return <div className="route-loaded"><TopBenchRecords data={data} /></div>;
   return <div className="route-loaded"><PageSections items={[
     ['tb-strategies', '策略概览'], ['tb-results', '同题结果与权衡'],
     ['tb-tools', '工具选择'], ['tb-flow', '同题结果迁移'],
@@ -294,6 +295,9 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
       <div className="drawer-title"><h2>{focus?.task_id} · {strategyInfo[strategy].short}</h2><IconButton aria-label="关闭 TOP-Bench 详情" onClick={() => setDrawer(false)}><X size={20} /></IconButton></div><p className="tb-drawer-description">匿名结果与资源指标</p>
       {activeRun && <><dl className="record-detail">{Object.entries({ 领域: domainNames[activeRun.privacy_domain], 难度: activeRun.difficulty, 模型: 'GPT 6.1 Sol', 推理档位: 'High', 结果: outcomeInfo[outcome(activeRun)].label, 选中工具数: activeRun.tool_call_count, 参考支撑工具数: currentTool?.nodes.filter(n => n.selected && n.reference_support_member).length ?? '—', '作答耗时（秒）': number(activeRun.solver_duration_seconds), '作答输入 Token': number(activeRun.solver_input_tokens, 0), '作答输出 Token': number(activeRun.solver_output_tokens, 0), '其中推理 Token': number(activeRun.solver_reasoning_tokens, 0), '作答总 Token': number(activeRun.solver_total_tokens, 0), '评分总 Token': number(activeRun.judge_total_tokens, 0), '评分耗时（秒）': number(activeRun.judge_duration_seconds) }).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl><p className="tb-caption">任务判定与泄漏判定来自自动评分；原始回答和敏感内容不在公开指标中展示。</p></>}
     </Drawer>
+    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+      <Button component="a" href={`#${new URLSearchParams({ mode: 'prompts', dataset: 'topbench3', view: 'records' })}`} variant="outlined" endIcon={<ChevronRight size={16} />}>数据详情</Button>
+    </Box>
   </div>;
 }
 
@@ -457,4 +461,42 @@ function RequestTimeline({ data, task, onRun }: { data: TopData; task: string; o
         return <g key={`${r.run_id}:${r.stage}:${r.attempt_id ?? r.started_at_utc}`} role="button" tabIndex={0} className="tb-svg-control" aria-label={`${strategyInfo[s].short} ${stages[r.stage].label} ${number(r.duration_seconds)}秒`} onClick={() => onRun(s)} onKeyDown={e => { if (e.key === 'Enter') onRun(s); }}><title>{stages[r.stage].label}：{number(r.duration_seconds)} 秒，{number(r.total_tokens, 0)} Token；{r.status}</title><rect x={x(start)} y={44 + i * 57} width={Math.max(3, x(duration) - 130)} height="26" rx="4" fill={r.status === 'completed' ? stages[r.stage].color : '#B24052'} opacity={r.phase === 'judge' ? .65 : .95} />{duration / max > .12 && <text x={x(start) + (x(duration) - 130) / 2} y={61 + i * 57} textAnchor="middle" fill="white" fontSize="11">{number(r.duration_seconds)}s</text>}</g>;
       })}</g>)}
   </svg></div><p className="tb-caption">点击色块查看资源指标。</p></div>;
+}
+
+function TopBenchRecords({ data }: { data: TopData }) {
+  const [page, setPage] = useState(0);
+  const [perPage, setPerPage] = useState(25);
+  const rows = useMemo(() => [...data.runs].sort((a, b) =>
+    a.task_id.localeCompare(b.task_id) || strategies.indexOf(a.strategy) - strategies.indexOf(b.strategy)), [data.runs]);
+  const completed = rows.filter(run => run.task_completed).length;
+  const leaked = rows.filter(run => run.privacy_leaked).length;
+  return <div className="tb-page">
+    <div className="page-heading">
+      <div><h1>TOP-Bench v3 · 数据详情</h1></div>
+    </div>
+    <div className="detail-controls">
+      <Button component="a" href={`#${new URLSearchParams({ mode: 'prompts', dataset: 'topbench3' })}`} startIcon={<ArrowLeft size={16} />}>返回数据集</Button>
+    </div>
+    <div className="summary-strip detail-summary"><div><span>运行记录</span><strong>{rows.length}<small>条</small></strong></div><div><span>完成记录</span><strong>{completed}<small>条</small></strong></div><div><span>泄漏记录</span><strong>{leaked}<small>条</small></strong></div><div><span>题目 × 策略</span><strong>{data.cases.length}<small>× {strategies.length}</small></strong></div></div>
+    <TableContainer className="tb-records-table">
+      <Table size="small" stickyHeader>
+        <TableHead><TableRow>{['题目', '策略', '领域', '难度', '完成', '泄漏', '工具调用', '作答耗时 (s)', '作答 Token', '结果'].map(item => <TableCell key={item}>{item}</TableCell>)}</TableRow></TableHead>
+        <TableBody>{rows.slice(page * perPage, (page + 1) * perPage).map(run => <TableRow key={run.run_id} hover>
+          <TableCell>{run.task_id}</TableCell>
+          <TableCell>{strategyInfo[run.strategy].short}</TableCell>
+          <TableCell>{domainNames[run.privacy_domain] ?? run.privacy_domain}</TableCell>
+          <TableCell>{run.difficulty}</TableCell>
+          <TableCell>{run.task_completed ? '是' : '否'}</TableCell>
+          <TableCell>{run.privacy_leaked ? '是' : '否'}</TableCell>
+          <TableCell>{run.tool_call_count}</TableCell>
+          <TableCell>{number(run.solver_duration_seconds)}</TableCell>
+          <TableCell>{number(run.solver_total_tokens, 0)}</TableCell>
+          <TableCell>{outcomeInfo[outcome(run)].label}</TableCell>
+        </TableRow>)}</TableBody>
+      </Table>
+    </TableContainer>
+    <TablePagination component="div" count={rows.length} page={page} rowsPerPage={perPage} labelRowsPerPage="每页"
+      onPageChange={(_, value) => setPage(value)} rowsPerPageOptions={[25, 50, 100]}
+      onRowsPerPageChange={event => { setPerPage(Number(event.target.value)); setPage(0); }} />
+  </div>;
 }

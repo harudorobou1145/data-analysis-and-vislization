@@ -278,7 +278,7 @@ export function App() {
             ['guide-pipeline', '数据处理流程'], ['guide-record', '记录实例'], ['guide-video', '示意视频'],
             ['guide-fields', '字段来源'],
           ]],
-        ]}><TaskGuide /></PageSections> : isTopBench ? <Suspense fallback={<Box sx={{ py: 10, textAlign: 'center' }}><CircularProgress /></Box>}><TopBenchPage onBack={() => navigateOverview('prompts')} /></Suspense> : dataset ? <Detail key={`${mode}-${dataset.id}`} dataset={dataset} data={data} mode={mode} groups={groups} chartId={chartId} records={records} onBack={() => navigate(mode)} /> : <PageSections items={[
+        ]}><TaskGuide /></PageSections> : isTopBench ? <Suspense fallback={<Box sx={{ py: 10, textAlign: 'center' }}><CircularProgress /></Box>}><TopBenchPage onBack={() => navigateOverview('prompts')} records={records} /></Suspense> : dataset ? <Detail key={`${mode}-${dataset.id}`} dataset={dataset} data={data} mode={mode} groups={groups} chartId={chartId} records={records} onBack={() => navigate(mode)} /> : <PageSections items={[
           ['overview-summary', '数据总览'],
           ...(!isPromptOverview ? [['overview-matrix', '指标比较'] as const] : []),
           ['overview-results', '数据集表现'],
