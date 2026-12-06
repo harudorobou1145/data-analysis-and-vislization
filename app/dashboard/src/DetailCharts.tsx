@@ -2,17 +2,16 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import type { EChartsOption, TooltipComponentOption } from 'echarts';
 import { Box, Button, Dialog, DialogContent, DialogTitle, IconButton, ListItemButton, MenuItem, Pagination, Select, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { ArrowLeft, ArrowUpRight, BarChart3, Clock3, Grid2X2, Hash, LineChart, ScatterChart, Workflow, X, ZoomIn } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BarChart3, Clock3, Grid2X2, Hash, LineChart, Workflow, X, ZoomIn } from 'lucide-react';
 import { Chart } from './Chart';
 import { ChartTaskSelect } from './ChartTaskSelect';
-import { CostQualityChart } from './ExperimentComparison';
 import { ResourceWaterfall } from './TimeWaterfall';
 import { format, groupKey, mean, taskMean } from './data';
 import type { Dataset, Group, Mode, Row } from './data';
 
 export type TokenMetric = 'total' | 'output' | 'reasoning';
 type ResourceAxis = 'seconds' | TokenMetric;
-type ChartId = 'score' | 'requests' | 'cost-quality' | 'time' | 'token' | 'behavior';
+type ChartId = 'score' | 'requests' | 'time' | 'token' | 'behavior';
 
 const tokenLabels: Record<TokenMetric, string> = {
   reasoning: '推理 Token',
@@ -652,12 +651,6 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
       analysis: observations => scoreAnalysis(observations, dataset, mode, activeGroups),
     },
     {
-      id: 'cost-quality', title: '成本与评分', icon: ScatterChart,
-      subtitle: '每个点代表一个条件 · 同题比较评分与耗时或总 Token',
-      includes: row => scored(row) && (row.seconds !== null || row.total !== null),
-      analysis: () => '同一题同条件的重复作答先取均值，再对共同题目计算平均分和成本中位数。虚线连接效率前沿上的条件：在当前比较中，找不到另一个成本更低且评分不降，或评分更高且成本不升的条件。',
-    },
-    {
       id: 'requests', title: '逐请求评分', icon: LineChart, legendShape: 'line',
       subtitle: '各条件内按任务编号和运行编号排序',
       includes: scored,
@@ -677,7 +670,10 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
       analysis: () => '连线只连接同一道题的结果，缺测处断开。立体图段内按 Token 消耗排列，平面图按图例的条件顺序连接；观察到的差异不代表增加 Token 会提高评分。',
     },
   ];
-  const views = showResourceRelations ? chartViews : chartViews.filter(chart => chart.id !== 'time' && chart.id !== 'token');
+  const views = chartViews.filter(chart =>
+    (showResourceRelations || (chart.id !== 'time' && chart.id !== 'token'))
+    && (dataset.id !== 'alfworld' || chart.id !== 'requests'),
+  );
   if (dataset.id === 'alfworld') views.push({
     id: 'behavior', title: '操作行为', icon: Workflow,
     subtitle: '正式首轮 · 步数按成功状态分组，动作占比按实验条件汇总',
@@ -762,7 +758,6 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
                   }))} />
                 )}
                 {observations.length === 0 ? <p className="chart-empty">当前筛选条件下没有可绘制的记录。</p>
-                  : chart.id === 'cost-quality' ? <CostQualityChart rows={observations} dataset={dataset} mode={mode} groups={activeGroups} preview={overview} />
                   : chart.id === 'behavior' ? <>
                     <ChartLegend title="环境步数分布" shape="bar" items={stepOutcomes} />
                     <Chart option={stepDistribution(observations, mode, activeGroups)} label="成功与未成功的环境步数分布" height={overview ? 192 : 270} />
