@@ -1,9 +1,8 @@
-import type { RepairChain } from './data';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import type { EChartsOption, TooltipComponentOption } from 'echarts';
 import { Box, Button, Dialog, DialogContent, DialogTitle, IconButton, ListItemButton, MenuItem, Pagination, Select, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { ArrowLeft, ArrowUpRight, BarChart3, Clock3, Grid2X2, Hash, LineChart, ListChecks, Workflow, X, ZoomIn } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BarChart3, Clock3, Grid2X2, Hash, LineChart, Workflow, X, ZoomIn } from 'lucide-react';
 import { Chart } from './Chart';
 import { ChartTaskSelect } from './ChartTaskSelect';
 import { ResourceWaterfall } from './TimeWaterfall';
@@ -12,7 +11,7 @@ import type { Dataset, Group, Mode, Row } from './data';
 
 export type TokenMetric = 'total' | 'output' | 'reasoning';
 type ResourceAxis = 'seconds' | TokenMetric;
-type ChartId = 'score' | 'requests' | 'time' | 'token' | 'behavior' | 'test-results';
+type ChartId = 'score' | 'requests' | 'time' | 'token' | 'behavior';
 
 const tokenLabels: Record<TokenMetric, string> = {
   reasoning: '推理 Token',
@@ -271,29 +270,6 @@ function actionShares(rows: Row[], mode: Mode, groups: Group[]): EChartsOption {
   };
 }
 
-const testOutcomes = [
-  { name: '两项均通过', color: '#118D57', includes: (row: Row) => row.baseStatus === 'pass' && row.plusStatus === 'pass' },
-  { name: '基础通过、加强未过', color: '#D47716', includes: (row: Row) => row.baseStatus === 'pass' && row.plusStatus === 'fail' },
-  { name: '基础未通过', color: '#DF5366', includes: (row: Row) => row.baseStatus === 'fail' },
-];
-
-function testBreakdown(rows: Row[], mode: Mode, groups: Group[]): EChartsOption {
-  return {
-    ...chartBase,
-    grid: { ...chartBase.grid, top: 28 },
-    xAxis: diagnosticAxis(groups),
-    yAxis: { type: 'value', min: 0, minInterval: 1, name: '首轮记录数' },
-    series: testOutcomes.map(outcome => ({
-      name: outcome.name, type: 'bar', stack: 'tests', barMaxWidth: 64, itemStyle: { color: outcome.color },
-      data: groups.map(group => {
-        const records = rows.filter(row => groupKey(row, mode) === group.key);
-        return records.length ? records.filter(outcome.includes).length : null;
-      }),
-      label: { show: true, position: 'inside', color: '#fff', formatter: point => typeof point.value === 'number' && point.value >= 4 ? String(point.value) : '' },
-    })),
-  };
-}
-
 export function scoreOption(rows: Row[], dataset: Dataset, mode: Mode, groups: Group[]): EChartsOption {
   return {
     ...chartBase,
@@ -544,61 +520,6 @@ type ChartView = {
   analysis: (observations: Row[]) => string;
 };
 
-const repairOutcomes = {
-  solved: { symbol: '●', label: '首次通过', color: '#118D57' },
-  exhausted: { symbol: '□', label: '达上限未记录通过', color: '#637381' },
-  interrupted: { symbol: '×', label: '中断未记录通过', color: '#B54708' },
-};
-
-function RepairTimeline({ chains, groups, activeGroups }: { chains: RepairChain[]; groups: Group[]; activeGroups: Group[] }) {
-  const tasks = [...new Set(chains.map(chain => chain.task))].sort();
-  const shared = tasks.filter(task => groups.every(group => chains.some(chain => chain.task === task && chain.effort === group.key)));
-  const supplemental = chains.filter(chain => !shared.includes(chain.task) && activeGroups.some(group => group.key === chain.effort));
-  const limit = Math.max(10, ...chains.map(chain => chain.firstPass ?? chain.attempts));
-  const columns = `64px 52px repeat(${limit}, minmax(25px, 1fr)) minmax(152px, auto)`;
-  return <Box component="section" aria-label="逐题修复轨迹"
-    sx={{ borderTop: '1px solid #E8ECEF', pt: 2, mt: 2, mx: 'var(--chart-inline-inset)', minWidth: 0, '& h4': { m: 0, mb: 1, fontSize: 13 } }}>
-    <h4>逐题修复轨迹</h4>
-    <Box component="p" sx={{ color: 'text.secondary', fontSize: 13, my: 1 }}>仅包含首轮失败后实际补跑的样本。主图为三档都有修复记录的题目；Ultra 原始档位为 max。</Box>
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mb: 1, fontSize: 12, color: 'text.secondary' }}>
-      {Object.values(repairOutcomes).map(outcome => <span key={outcome.label}><span aria-hidden="true" style={{ color: outcome.color }}>{outcome.symbol}</span> {outcome.label}</span>)}
-    </Box>
-    {shared.length > 0 && activeGroups.length > 0 ?
-      <Box role="group" aria-label="三档共同题修复轮次" tabIndex={0} sx={{ overflowX: 'auto', maxWidth: '100%' }}>
-        <Box sx={{ minWidth: 268 + 25 * limit, fontSize: 12 }}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: columns, alignItems: 'center', color: 'text.secondary', py: 1 }}>
-            <span>题目</span><span>档位</span>
-            {Array.from({ length: limit }, (_, index) => <Box key={index} sx={{ textAlign: 'center' }}>{index + 1}</Box>)}
-            <Box sx={{ pl: 1 }}>修复结果</Box>
-          </Box>
-          {shared.map(task => <Box key={task} role="group" aria-label={task} sx={{ borderTop: '1px solid #E8ECEF', py: 0.5 }}>
-            {activeGroups.map((group, index) => {
-              const chain = chains.find(row => row.task === task && row.effort === group.key);
-              if (!chain) return null;
-              const outcome = repairOutcomes[chain.status];
-              const end = chain.firstPass ?? chain.attempts;
-              const label = chain.firstPass !== null ? `第 ${end} 轮通过` : `${end} 轮 · ${chain.status === 'exhausted' ? '达上限未通过' : '中断未通过'}`;
-              const detail = `${task} ${group.label}：${label}（${chain.attempts} 次尝试，${chain.evaluated} 次有效评测）`;
-              return <Box key={group.key} role="img" aria-label={detail} title={detail} sx={{ display: 'grid', gridTemplateColumns: columns, alignItems: 'center', minHeight: 29 }}>
-                <strong>{index === 0 ? task : ''}</strong><Box sx={{ color: group.color, fontWeight: 700 }}>{group.label}</Box>
-                {Array.from({ length: limit }, (_, step) => <Box key={step} aria-hidden="true" sx={{
-                  position: 'relative', textAlign: 'center', height: 24, lineHeight: '24px', color: outcome.color, fontWeight: 700, fontSize: 15,
-                  borderLeft: '1px solid #EDF0F2',
-                  ...(step + 1 <= end && { '&::before': { content: '""', position: 'absolute', left: 0, right: step + 1 === end ? 'calc(50% + 7px)' : 0, top: '50%', borderTop: `2px ${chain.firstPass !== null ? 'solid' : 'dashed'} ${group.color}`, opacity: 0.65 } }),
-                }}>{step + 1 === end && <Box component="span" sx={{ position: 'relative' }}>{outcome.symbol}</Box>}</Box>)}
-                <Box sx={{ pl: 1, color: 'text.secondary' }}>{label}</Box>
-              </Box>;
-            })}
-          </Box>)}
-        </Box>
-      </Box> : <p className="chart-empty">当前筛选无可绘制的共同修复题。</p>}
-    {supplemental.map(chain => <Box component="p" key={`${chain.task}-${chain.effort}`} sx={{ fontSize: 12, color: 'text.secondary', my: 1 }}>
-      补充记录：{chain.task} · {activeGroups.find(group => group.key === chain.effort)?.label} · {chain.firstPass !== null ? `第 ${chain.firstPass} 轮通过` : `${chain.attempts} 轮，${repairOutcomes[chain.status].label}`}（不计入同题比较）
-    </Box>)}
-    <Box component="p" sx={{ fontSize: 12, color: 'text.secondary', mb: 0 }}>横轴：首轮之后的额外修复轮次。尝试次数不等于有效评测次数；中断不是提前通过。</Box>
-  </Box>;
-}
-
 const chapterOffset = 64;
 
 function useChartSections() {
@@ -695,7 +616,7 @@ export function followChartCard(event: MouseEvent<HTMLElement>, destination: str
   else location.hash = destination;
 }
 
-export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTokenChange, repairChains, detailId }: {
+export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTokenChange, detailId }: {
   dataset: Dataset;
   mode: Mode;
   groups: Group[];
@@ -703,7 +624,6 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
   hidden: string[];
   token: TokenMetric;
   onTokenChange: (metric: TokenMetric) => void;
-  repairChains?: RepairChain[];
   detailId?: string;
 }) {
   const showResourceRelations = dataset.id === 'hss' || dataset.id === 'wildbench';
@@ -743,16 +663,6 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
     subtitle: '正式首轮 · 步数按成功状态分组，动作占比按实验条件汇总',
     includes: row => row.environmentSteps != null,
     analysis: () => '箱体为第 25 至第 75 百分位，横线为中位数，须线为最少与最多。占比分别用动作次数除以对应有记录的环境步数，两类动作可重叠。模型通道和控制器不同，步数差异不宜仅归因于模型。',
-  });
-  if (dataset.id === 'humanevalplus') views.push({
-    id: 'test-results', title: 'Base／Plus 测试结果', icon: ListChecks,
-    subtitle: '正式首轮 · Base 为基础测试，Plus 为加强测试 · 缺少任一判定的记录不计入',
-    includes: row => row.baseStatus != null && row.plusStatus != null,
-    option: observations => testBreakdown(observations, mode, activeGroups),
-    analysis: observations => activeGroups.flatMap(group => {
-      const records = observations.filter(row => groupKey(row, mode) === group.key);
-      return records.length ? [`${group.label}：${testOutcomes.map(outcome => `${outcome.name} ${records.filter(outcome.includes).length} 条`).join('，')}`] : [];
-    }).join('；') + '。',
   });
   const detailView = views.find(chart => chart.id === detailId);
   const activeDetail = detailView?.id;
@@ -831,9 +741,6 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
                     count: eligible.filter(row => groupKey(row, mode) === group.key).length,
                   }))} />
                 )}
-                {chart.id === 'test-results' && observations.length > 0 && (
-                  <ChartLegend title={chart.title} shape="bar" items={testOutcomes} />
-                )}
                 {observations.length === 0 ? <p className="chart-empty">当前筛选条件下没有可绘制的记录。</p>
                   : chart.id === 'behavior' ? <>
                     <ChartLegend title="环境步数分布" shape="bar" items={stepOutcomes} />
@@ -845,8 +752,6 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
                     </div></>}
                   </> : chart.option ? <Chart option={chart.option(observations)} label={chart.title} height={overview ? 192 : 560} />
                     : <ResourceSmallMultiples rows={observations} dataset={dataset} mode={mode} groups={activeGroups} axis={chart.id === 'time' ? 'seconds' : token} preview={overview} />}
-                {!overview && chart.id === 'test-results' && mode === 'depth' && repairChains &&
-                  <RepairTimeline chains={repairChains} groups={groups} activeGroups={activeGroups} />}
                 {!overview && <div className="chart-analysis">
                   <h4>图表分析</h4>
                   <p>{observations.length ? chart.analysis(observations) : '可调整任务类型、共同题目或实验条件后查看。'}</p>
