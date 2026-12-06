@@ -267,6 +267,11 @@ export function App() {
           ['overview-results', '数据集表现'], ['overview-context', '实验内容说明'],
         ]}>
           <ToggleButtonGroup exclusive value={direction} onChange={(_, value: ComparisonDirection | null) => value && navigateOverview(value)} className="direction-tabs overview-direction-tabs" aria-label="研究方向"><ToggleButton value="depth"><BrainCircuit size={18} />思考深度</ToggleButton><ToggleButton value="models"><ChartNoAxesCombined size={18} />不同模型</ToggleButton><ToggleButton value="prompts"><ShieldCheck size={18} />提示词策略</ToggleButton></ToggleButtonGroup>
+          {direction === 'depth' && <Box sx={{ mb: 2 }}>
+            <Button component="a" href={`#mode=depth&dataset=${effortDuelItem.id}`} variant="outlined" endIcon={<ArrowRight size={16} />}>
+              查看五子棋对战
+            </Button>
+          </Box>}
           <div className="summary-strip overview-summary" data-chart-section="overview-summary" tabIndex={-1} aria-label="数据总览">
             <div><span>正式数据集</span><strong>{coverage.datasetsTotal}<small>全部 · 当前方向{coverage.datasetsCurrent}个</small></strong></div>
             <div><span>{isPromptOverview ? 'TOP-Bench 记录' : '当前方向记录'}</span><strong>{coverage.recordsCurrent?.toLocaleString() ?? '—'}<small>条</small></strong></div>
