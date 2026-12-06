@@ -66,7 +66,7 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
     tasks: string[] | null;
     flowHistory: (string[] | null)[];
   }>({ tasks: null, flowHistory: [] });
-  const [focusedTask, setFocusedTask] = useState('TOP001');
+  const [focusedTask, setFocusedTask] = useState('1');
   const [strategy, setStrategy] = useState<Strategy>('baseline');
   const [hovered, setHovered] = useState<Strategy | null>(null);
   const [sort, setSort] = useState('task');
@@ -81,9 +81,9 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
     if (sort === 'domain') return a.privacy_domain.localeCompare(b.privacy_domain) || a.difficulty.localeCompare(b.difficulty);
     if (sort === 'difference') {
       const disagreement = (c: TopCase) => new Set(data.runs.filter(r => r.task_id === c.task_id).map(outcome)).size;
-      return disagreement(b) - disagreement(a) || a.task_id.localeCompare(b.task_id);
+      return disagreement(b) - disagreement(a) || Number(a.task_id) - Number(b.task_id);
     }
-    return a.task_id.localeCompare(b.task_id);
+    return Number(a.task_id) - Number(b.task_id);
   }), [baseCases, sort, data]);
   const taskIds = useMemo(() => baseCases.filter(c => selected === null || selected.includes(c.task_id)).map(c => c.task_id), [baseCases, selected]);
   const allSelected = taskIds.length > 0 && taskIds.length === visibleCases.length;
@@ -91,7 +91,7 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
   const focus = visibleCases.find(c => c.task_id === focusedTask) ?? visibleCases[0];
   const focusRuns = data.runs.filter(r => r.task_id === focus?.task_id);
   const activeRun = focusRuns.find(r => r.strategy === strategy);
-  const reset = () => { setDomain('all'); setDifficulty('all'); selectTasks(null); setFocusedTask('TOP001'); setStrategy('baseline'); setHovered(null); setSort('task'); };
+  const reset = () => { setDomain('all'); setDifficulty('all'); selectTasks(null); setFocusedTask('1'); setStrategy('baseline'); setHovered(null); setSort('task'); };
   function selectTasks(ids: string[] | null, source?: 'flow') {
     if (source === 'flow' && ids?.length === taskIds.length) return;
     setTaskSelection(current => ({

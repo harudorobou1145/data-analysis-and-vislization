@@ -1,7 +1,11 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-export type FootnoteLink = { label: string; href: string };
+export type FootnoteLink = {
+  label: string;
+  href: string;
+  publication?: { date: string; label: string };
+};
 type Note = { id: string; text: string; links?: readonly FootnoteLink[]; reference: HTMLButtonElement };
 type NotesContext = {
   notes: Note[];
@@ -38,6 +42,7 @@ export function PageFootnotes({ children }: { children: ReactNode }) {
         <span>{note.text}</span>{' '}
         {!!note.links?.length && <span className="footnote-links">来源链接：{note.links.map((link, linkIndex) => <Fragment key={link.href}>
           {linkIndex > 0 && '、'}<a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`${link.label}（在新标签页打开）`}>{link.label}</a>
+          {link.publication && <>（{link.publication.label} <time dateTime={link.publication.date}>{link.publication.date}</time>）</>}
         </Fragment>)}。{' '}</span>}
         <button type="button" className="footnote-back" aria-label={`返回注释 ${index + 1} 的标题`} onClick={() => focusAndScroll(note.reference)}>返回标题</button>
       </li>)}</ol>

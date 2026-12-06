@@ -12,9 +12,10 @@ import { humanChartId } from './humaneval-data';
 import { HumanEvalAnalysis } from './HumanEvalAnalysis';
 import { DetailCharts, PageSections, scoreOption } from './DetailCharts';
 import type { TokenMetric } from './DetailCharts';
-import { downloadRows, format, groupKey, groupsFor, inMode, matchingTasks, mean, median, modelNames, overviewStats, taskMean } from './data';
+import { downloadRows, format, groupKey, groupsFor, inMode, matchingTasks, mean, median, modelNames, numberAnalysisTasks, overviewStats, taskMean } from './data';
 import type { ComparisonDirection, Data, Dataset, Group, Mode, Row } from './data';
-import { commonCases, exportTopRows } from './topbench-data';
+import { commonCases, exportTopRows, numberTopTasks } from './topbench-data';
+import { buildDepthRows, buildModelRows, buildPromptRows, downloadUnion } from './export-unified';
 import type { TopData } from './topbench-data';
 import { PromptOverview } from './PromptOverview';
 import { languageItem, LanguagePilot } from './PilotPages';
@@ -103,10 +104,10 @@ export function App() {
     const abort = new AbortController();
     fetch(`${import.meta.env.BASE_URL}analysis-data.json`, { signal: abort.signal })
       .then(response => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); })
-      .then(setData).catch(reason => { if (reason.name !== 'AbortError') setError(String(reason)); });
+      .then(raw => setData(numberAnalysisTasks(raw))).catch(reason => { if (reason.name !== 'AbortError') setError(String(reason)); });
     fetch(`${import.meta.env.BASE_URL}topbench-data.json`, { signal: abort.signal })
       .then(response => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); })
-      .then(setTopData).catch(reason => { if (reason.name !== 'AbortError') setTopError(String(reason)); });
+      .then(raw => setTopData(numberTopTasks(raw))).catch(reason => { if (reason.name !== 'AbortError') setTopError(String(reason)); });
     const listener = () => {
       const next = AppState();
       setRoute(next);
@@ -160,8 +161,14 @@ export function App() {
     : `固定${mode === 'depth' ? '模型 GPT 6.1 Sol' : '思考深度 High'}，比较 ${groups.map(group => group.label).join('、')}。`;
   const exportCurrent = () => {
     if (isPromptOverview) {
-      if (topData) exportTopRows(topData, commonCases(topData).map(c => c.task_id));
-    } else downloadRows(modeRows.filter(row => !dataset || row.dataset === dataset.id), dataset?.id ?? mode);
+      if (topData) downloadUnion(buildPromptRows(topData), '提示词策略');
+      return;
+    }
+    if (dataset) {
+      downloadRows(modeRows.filter(row => row.dataset === dataset.id), dataset.id);
+      return;
+    }
+    downloadUnion(mode === 'depth' ? buildDepthRows(data.rows) : buildModelRows(data.rows), mode === 'depth' ? '思考深度' : '不同模型');
   };
   const modeRows = data.rows.filter(row => inMode(row, mode) && formalDatasets.some(item => item.id === row.dataset));
   const datasets = formalDatasets.filter(item => matchesSearch(`${item.name} ${item.kind} ${item.id}`));
@@ -249,7 +256,9 @@ export function App() {
               <h1>{dataset?.name ?? '比较总览'}{dataset && <DatasetSourceReference datasetId={dataset.id} text={records ? undefined : "散点仅表示观测关联，不代表因果关系。共同题目取当前有数据条件的已评分题目交集，未出现的条件仍显示缺测；主观分、准则分和成功率不可跨数据集直接比较。"} />}</h1>
               <p>{dataset ? (mode === 'depth' ? 'GPT 6.1 Sol · Low / High / Ultra' : 'GPT 6.1 Sol / GPT 6 Luna / DeepSeek Flash · High') : overviewDescription}</p>
             </div>
-            <Button variant="outlined" className="export-button" startIcon={<ArrowDownToLine size={17} />} onClick={exportCurrent} disabled={isPromptOverview && !topData}>导出数据</Button>
+            <Button variant="outlined" className="export-button" startIcon={<ArrowDownToLine size={17} />} onClick={exportCurrent} disabled={isPromptOverview && !topData}>
+              {isPromptOverview ? '导出提示词策略' : '导出数据'}
+            </Button>
           </div>
         )}
         {isFindings ? <FindingsPage data={data} topData={topData} topError={topError} /> : isArxivMath ? <ArxivMathPilot records={records} onBack={() => navigateOverview('prompts')} /> : isLanguage ? <LanguagePilot onBack={() => navigateOverview('prompts')} /> : isDuel ? <ModelDuel mode={mode} onBack={() => navigateOverview(mode)} /> : isVideoMme ? <VideoMmePage chartId={chartId} records={records} onBack={() => navigateOverview('prompts')} /> : isCollaborative ? <CollaborativePage mode={mode} /> : isTaskGuide ? <PageSections items={[
@@ -369,7 +378,7 @@ function Detail({ dataset, data, mode, groups, chartId, records, onBack }: { dat
       ))}
     </div>
     {!rows.length && <Alert severity="info" sx={{ mb: 2 }}>当前筛选没有可比较记录。可调整任务类型或实验条件。</Alert>}
-    {!records && <>{dataset.id === 'humanevalplus' ? <HumanEvalAnalysis detailId={chartId} dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} /> : <DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} detailId={chartId}
+    {!records && <>{dataset.id === 'humanevalplus' ? <HumanEvalAnalysis detailId={chartId} dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} taskAliases={data.taskAliases?.get(dataset.id)} /> : <DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} detailId={chartId}
       token={token} onTokenChange={setToken} />}
     {!chartId && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}><Button component="a" href={recordsHref} ref={recordsEntry} variant="outlined" endIcon={<ChevronRight size={16} />}>数据详情</Button></Box>}
     </>}

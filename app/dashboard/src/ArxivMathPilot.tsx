@@ -45,7 +45,8 @@ type PilotResults = { answer_count: number; planned_count: number; cases: Task[]
 const localResult = import.meta.env.DEV
   ? import.meta.glob<PilotResults>('./arxivmath-trilingual-results.json', { eager: true, import: 'default' })['./arxivmath-trilingual-results.json']
   : undefined;
-const result: PilotResults = localResult?.cases.length ? localResult : publishedResults;
+const sourceResults = localResult?.cases.length ? localResult : publishedResults;
+const result: PilotResults = { ...sourceResults, cases: sourceResults.cases.map((task, index) => ({ ...task, id: index + 1 })) };
 
 const overviewHref = `#${new URLSearchParams({ mode: 'prompts', dataset: arxivMathItem.id })}`;
 const recordsHref = `${overviewHref}&view=records`;

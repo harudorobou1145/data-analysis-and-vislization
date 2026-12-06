@@ -28,7 +28,7 @@ const sourceExample = {
   task_success: true, base_status: 'pass', plus_status: 'pass', total_tokens: 31045, reasoning_tokens: 886,
 };
 const publishedExample = {
-  dataset: 'humanevalplus', task: 'EP000', model: 'gpt-6.1-sol', phase: 'initial',
+  dataset: 'humanevalplus', task: '1', model: 'gpt-6.1-sol', phase: 'initial',
   effort: 'ultra', rawEffort: 'max', score: 100, baseStatus: 'pass', plusStatus: 'pass', total: 31045, reasoning: 886,
 };
 
@@ -39,7 +39,7 @@ function GuideBadge({ children }: { children: string | number }) {
 }
 
 const recordMappings: RecordFieldMapping[] = [
-  { title: '题号对齐', links: [{ source: 'task_id', target: 'task' }], source: { task_id: sourceExample.task_id }, rule: '题号统一为字符串，供同一数据集内的跨条件配对使用。', target: { task: publishedExample.task } },
+  { title: '题号对齐', links: [{ source: 'task_id', target: 'task' }], source: { task_id: sourceExample.task_id }, rule: '按数据集分配从 1 开始的题号。同一题在不同条件下使用同一编号。', target: { task: publishedExample.task } },
   { title: '档位映射', links: [{ source: 'reasoning_effort', target: 'effort' },{ source: 'reasoning_effort', target: 'rawEffort' }], source: { reasoning_effort: sourceExample.reasoning_effort }, rule: '仅对指定的 Sol 正式首轮批次将 max 映射为 ultra；原标签另存为 rawEffort。', target: { effort: publishedExample.effort, rawEffort: publishedExample.rawEffort } },
   { title: '评分转换', links: [{ source: 'task_success', target: 'score' }], source: { task_success: sourceExample.task_success }, rule: '明确成功映射为 100，明确失败映射为 0；缺少布尔判定时保留 null。', target: { score: publishedExample.score } },
   { title: '测试判定', links: [{ source: 'base_status', target: 'baseStatus' },{ source: 'plus_status', target: 'plusStatus' }], source: { base_status: sourceExample.base_status, plus_status: sourceExample.plus_status }, rule: '统一字段命名，保留基础测试和加强测试的独立判定。', target: { baseStatus: publishedExample.baseStatus, plusStatus: publishedExample.plusStatus } },
@@ -52,14 +52,14 @@ const fieldLines = (record: FieldValues) => Object.entries(record)
 function RecordExample() {
   return <section className="guide-cleaning-subsection" aria-labelledby="guide-record" data-chart-section="guide-record" tabIndex={-1}>
     <h3 id="guide-record">一条记录如何进入仪表盘</h3>
-    <Typography component="p" variant="body2">以 HumanEval+ 的 EP000 为例，展开数据处理流程中的字段对齐与指标发布。来源是已归档的正式首轮运行索引，不是 API 原始响应；输出是同一次运行在仪表盘中的公开指标。</Typography>
+    <Typography component="p" variant="body2">以 HumanEval+ 的第 1 题为例，对照一条正式首轮运行记录的来源字段与仪表盘指标。</Typography>
     <figure className="guide-record-figure" aria-labelledby="guide-record-caption">
       <figcaption id="guide-record-caption"><span>图 02</span> 来源字段 → 处理规则 → 公开指标</figcaption>
       <p className="guide-record-hint guide-code-desktop-hint">悬浮字段或连线可预览转换规则，点击可固定查看。「补充」标识表示由数据集归属增加的字段。</p>
       <RecordFieldFlow source={sourceExample} target={publishedExample} mappings={recordMappings} />
       <div className="guide-record-mobile">
       <p className="guide-record-hint">每行对应同一次运行中的一组字段，按来源、规则和输出依次阅读。</p>
-      <table className="guide-field-map" aria-label="EP000 来源字段与公开指标逐项对照">
+      <table className="guide-field-map" aria-label="第 1 题的来源字段与公开指标逐项对照">
         <thead><tr><th scope="col">来源字段</th><th scope="col">处理规则</th><th scope="col">公开指标</th></tr></thead>
         <tbody>{recordMappings.map(({ source, rule, target }) => <tr key={Object.keys(source)[0]}>
           <td data-label="来源字段"><code>{fieldLines(source)}</code></td>
@@ -176,7 +176,7 @@ export function TaskGuide() {
         /> : <Typography variant="body2">此工作区尚未导入示意视频。</Typography>}
         <Box component="details" sx={{ mt: 1.25 }}>
           <Box component="summary" sx={{ cursor: 'pointer', width: 'fit-content', fontSize: '0.875rem' }}>
-            展开前端指标 JSON 节选（EP000）
+            展开前端指标 JSON 节选（第 1 题）
           </Box>
           <Box component="pre" sx={codeStyle}><code>{JSON.stringify(publishedExample, null, 2)}</code></Box>
         </Box>

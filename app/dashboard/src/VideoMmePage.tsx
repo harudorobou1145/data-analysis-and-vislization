@@ -10,7 +10,9 @@ import { ChartTaskSelect } from './ChartTaskSelect';
 import { ContextSection } from './ContextSection';
 import { downloadCsv } from './csv';
 import { mean, median, modelNames } from './data';
-import data from '../../../data/processed/video-mme-v2/gpt-6.1-sol/results.json';
+import sourceData from '../../../data/processed/video-mme-v2/gpt-6.1-sol/results.json';
+
+const data = { ...sourceData, cases: sourceData.cases.map((item, index) => ({ ...item, id: String(index + 1) })) };
 
 export const videoMmeItem = { id: 'video-mme-v2', name: 'Video-MME-v2' };
 const conditions = ['A', 'B', 'C', 'D'] as const;

@@ -15,7 +15,8 @@ export function HumanTimeline({ rows, mode, groups, selectedTask, onTask }: { ro
   const [layout, setLayout] = useState('order');
   const [scale, setScale] = useState(12);
   const [detail, setDetail] = useState<{ row: Row; event: ToolEvent } | null>(null);
-  const tasks = [...new Set(rows.filter(r => taskMatches(r, flag) && r.task.toLowerCase().includes(query.trim().toLowerCase())).map(r => r.task))].sort();
+  const tasks = [...new Set(rows.filter(r => taskMatches(r, flag) && r.task.includes(query.trim())).map(r => r.task))]
+    .sort((left, right) => Number(left) - Number(right));
   const actualTask = tasks.includes(selectedTask) ? selectedTask : tasks[0] ?? '';
   useEffect(() => { if (actualTask && actualTask !== selectedTask) onTask(actualTask); }, [actualTask, selectedTask, onTask]);
   useEffect(() => { setDetail(null); }, [actualTask, mode]);
