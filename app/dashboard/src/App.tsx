@@ -302,7 +302,7 @@ export function App() {
 
         </PageSections>}
         </PageFootnotes></div>
-        <footer className="page-source-footer"><a href={taskGuideHref}>数据来源与处理规则</a></footer>
+        {!isTaskGuide && <footer className="page-source-footer"><a href={taskGuideHref}>数据来源与处理规则</a></footer>}
       </main>
     </div>
     <BackToTop />
