@@ -6,6 +6,8 @@ import { Chart } from './Chart';
 import { ContextSection } from './ContextSection';
 import { FootnoteReference, PageFootnotes } from './PageFootnotes';
 import { ComparisonMatrix } from './ExperimentComparison';
+import { humanChartId } from './humaneval-data';
+import { HumanEvalAnalysis } from './HumanEvalAnalysis';
 import { DetailCharts, PageSections, scoreOption } from './DetailCharts';
 import type { TokenMetric } from './DetailCharts';
 import { downloadRows, format, groupKey, groupsFor, inMode, matchingTasks, mean, median, modelNames, overviewStats, taskMean } from './data';
@@ -15,7 +17,7 @@ import type { TopData } from './topbench-data';
 import { PromptOverview } from './PromptOverview';
 import { languageItem, LanguagePilot } from './PilotPages';
 import { arxivMathItem, ArxivMathOverview, ArxivMathPilot } from './ArxivMathPilot';
-import { duelItem, GomokuOverview, ModelDuel } from './Gomoku';
+import { duelItem, effortDuelItem, GomokuOverview, ModelDuel } from './Gomoku';
 import { TaskGuide } from './TaskGuide';
 import { FindingsPage } from './FindingsPage';
 import { CollaborativePage } from './CollaborativePage';
@@ -52,9 +54,12 @@ function AppState() {
   const hash = new URLSearchParams(location.hash.slice(1));
   const dataset = hash.get('dataset') ?? 'overview';
   const requestedChart = hash.get('chart');
-  const chart = dataset === 'humanevalplus' && requestedChart === 'test-results' ? undefined : requestedChart ?? undefined;
+  const chart = dataset === 'humanevalplus' ? humanChartId(requestedChart) : requestedChart ?? undefined;
   const records = hash.get('view') === 'records';
-  const direction: ComparisonDirection = dataset === duelItem.id ? 'models' : isPromptDataset(dataset) || (hash.get('mode') === 'prompts' && dataset !== collaborativeItem.id) ? 'prompts' : hash.get('mode') === 'models' ? 'models' : 'depth';
+  const direction: ComparisonDirection = dataset === duelItem.id ? 'models'
+    : dataset === effortDuelItem.id ? 'depth'
+    : isPromptDataset(dataset) || (hash.get('mode') === 'prompts' && dataset !== collaborativeItem.id) ? 'prompts'
+    : hash.get('mode') === 'models' ? 'models' : 'depth';
   return { mode: (direction === 'models' ? 'models' : 'depth') as Mode, direction, dataset: ['gsm8k', 'mt_bench'].includes(dataset) ? 'overview' : dataset, chart, records };
 }
 function BackToTop() {
@@ -128,7 +133,7 @@ export function App() {
   const isVideoMme = datasetId === videoMmeItem.id;
   const isLanguage = datasetId === languageItem.id;
   const isArxivMath = datasetId === arxivMathItem.id;
-  const isDuel = datasetId === duelItem.id;
+  const isDuel = datasetId === duelItem.id || datasetId === effortDuelItem.id;
   const isStrategyDataset = isPromptDataset(datasetId);
   const isTaskGuide = datasetId === 'task-guide';
   const isFindings = datasetId === 'findings';
@@ -144,7 +149,7 @@ export function App() {
   const showTopBench = matchesSearch('TOP-Bench v3 隐私 提示词策略');
   const showVideoMme = matchesSearch('Video-MME-v2 视频问答 图片 采样帧 提示词策略');
   const showArxivMath = matchesSearch('ArXivMath 语言对照 中日英 中英日 中英 中文 日语 英文');
-  const showDuel = mode === 'models' && matchesSearch('模型对战 五子棋');
+  const showDuel = matchesSearch(mode === 'depth' ? '思考深度 五子棋 档位对战' : '模型对战 五子棋');
   const showCollaborative = matchesSearch('协作实验 collaborative10 正常协作 受扰协作');
   const promptPreviewCount = Number(showVideoMme) + Number(showTopBench && topData && !topError) + Number(showArxivMath);
   const coverage = overviewStats(data, topData, direction);
@@ -160,7 +165,7 @@ export function App() {
   const datasets = formalDatasets.filter(item => matchesSearch(`${item.name} ${item.kind} ${item.id}`));
   const comparisonDatasets = [...formalDatasets, collaborativeItem];
   const researchDirections = [
-    { id: 'depth', name: '思考深度', icon: BrainCircuit, datasets: comparisonDatasets },
+    { id: 'depth', name: '思考深度', icon: BrainCircuit, datasets: [...comparisonDatasets, effortDuelItem] },
     { id: 'models', name: '不同模型', icon: ChartNoAxesCombined, datasets: [...comparisonDatasets, duelItem] },
     { id: 'prompts', name: '提示词策略', icon: ShieldCheck, datasets: promptDatasets },
   ] as const;
@@ -247,7 +252,7 @@ export function App() {
             </Button>
           </div>
         )}
-        {isFindings ? <FindingsPage data={data} topData={topData} topError={topError} /> : isArxivMath ? <ArxivMathPilot records={records} onBack={() => navigateOverview('prompts')} /> : isLanguage ? <LanguagePilot onBack={() => navigateOverview('prompts')} /> : isDuel ? <ModelDuel onBack={() => navigateOverview('models')} /> : isVideoMme ? <VideoMmePage chartId={chartId} records={records} onBack={() => navigateOverview('prompts')} /> : isCollaborative ? <CollaborativePage mode={mode} /> : isTaskGuide ? <PageSections items={[
+        {isFindings ? <FindingsPage data={data} topData={topData} topError={topError} /> : isArxivMath ? <ArxivMathPilot records={records} onBack={() => navigateOverview('prompts')} /> : isLanguage ? <LanguagePilot onBack={() => navigateOverview('prompts')} /> : isDuel ? <ModelDuel mode={mode} onBack={() => navigateOverview(mode)} /> : isVideoMme ? <VideoMmePage chartId={chartId} records={records} onBack={() => navigateOverview('prompts')} /> : isCollaborative ? <CollaborativePage mode={mode} /> : isTaskGuide ? <PageSections items={[
           ['guide-purpose', '实验目的'], ['guide-design', '实验内容与方法'],
           ['guide-questions', '研究问题'], ['guide-workflow', '各阶段处理规则'],
           ['guide-cleaning', '数据清洗', [
@@ -260,6 +265,11 @@ export function App() {
           ['overview-results', '数据集表现'],
         ]}>
           <ToggleButtonGroup exclusive value={direction} onChange={(_, value: ComparisonDirection | null) => value && navigateOverview(value)} className="direction-tabs overview-direction-tabs" aria-label="研究方向"><ToggleButton value="depth"><BrainCircuit size={18} />思考深度</ToggleButton><ToggleButton value="models"><ChartNoAxesCombined size={18} />不同模型</ToggleButton><ToggleButton value="prompts"><ShieldCheck size={18} />提示词策略</ToggleButton></ToggleButtonGroup>
+          {direction === 'depth' && <Box sx={{ mb: 2 }}>
+            <Button component="a" href={`#mode=depth&dataset=${effortDuelItem.id}`} variant="outlined" endIcon={<ArrowRight size={16} />}>
+              查看五子棋对战
+            </Button>
+          </Box>}
           <div className="summary-strip overview-summary" data-chart-section="overview-summary" tabIndex={-1} aria-label="数据总览">
             <div><span>正式数据集</span><strong>{coverage.datasetsTotal}<small>全部 · 当前方向{coverage.datasetsCurrent}个</small></strong></div>
             <div><span>{isPromptOverview ? 'TOP-Bench 记录' : '当前方向记录'}</span><strong>{coverage.recordsCurrent?.toLocaleString() ?? '—'}<small>条</small></strong></div>
@@ -283,7 +293,7 @@ export function App() {
             const missing = groups.filter(group => !rows.some(row => groupKey(row, mode) === group.key));
             const DatasetIcon = datasetIcons[item.id] ?? Database;
             return <section className="dataset-card" data-navigable key={item.id}><div className="dataset-card-heading"><div className="dataset-icon"><DatasetIcon size={20} aria-hidden="true" /></div><div><h3>{item.name}<FootnoteReference text={`${item.kind} · ${item.metric}${item.max === 100 ? ' (%)' : ' / 10'}`} /></h3></div><Tooltip title={`查看 ${item.name}`}><IconButton aria-label={`查看 ${item.name}`} onClick={() => navigate(mode, item.id)}><ArrowRight size={19} /></IconButton></Tooltip></div><Chart option={scoreOption(rows, item, mode, groups)} label={`${item.name}评分比较`} height={218} /><div className="dataset-card-footer"><span>{rows.filter(row => row.score !== null).length} 条有效评分 · {new Set(rows.map(row => row.task)).size} 道题</span><span className={missing.length ? 'missing-text' : 'complete-text'}>{missing.length ? `缺测 ${missing.map(group => group.label).join(' / ')}` : '条件齐全'}</span></div></section>;
-          })}{showCollaborative && <CollaborativeOverview mode={mode} />}{showDuel && <GomokuOverview />}</div>
+          })}{showCollaborative && <CollaborativeOverview mode={mode} />}{showDuel && <GomokuOverview mode={mode} />}</div>
           {!showDuel && !datasets.length && !showCollaborative && <Alert severity="info">没有匹配的数据集。</Alert>}</>}
 
         </PageSections>}
@@ -364,8 +374,8 @@ function Detail({ dataset, data, mode, groups, chartId, records, onBack }: { dat
       ))}
     </div>
     {!rows.length && <Alert severity="info" sx={{ mb: 2 }}>当前筛选没有可比较记录。可调整任务类型或实验条件。</Alert>}
-    {!records && <><DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} detailId={chartId}
-      token={token} onTokenChange={setToken} />
+    {!records && <>{dataset.id === 'humanevalplus' ? <HumanEvalAnalysis detailId={chartId} dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} /> : <DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} detailId={chartId}
+      token={token} onTokenChange={setToken} />}
     {!chartId && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}><Button component="a" href={recordsHref} ref={recordsEntry} variant="outlined" endIcon={<ChevronRight size={16} />}>数据详情</Button></Box>}
     </>}
     {records && <>
