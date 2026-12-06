@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { ArrowLeft, ArrowUpRight, ChevronRight, Clock3, Layers3 } from 'lucide-react';
+import { Alert, Box, Button, Chip, IconButton, Tooltip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, Clock3, Languages, Layers3 } from 'lucide-react';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
+import { ChartLegend, followChartCard } from './DetailCharts';
+import { ContextSection } from './ContextSection';
 import { format, median } from './data';
 import publishedResults from '../../../data/processed/arxivmath/gpt-6.1-sol/results.json';
 
@@ -44,6 +46,42 @@ const result: PilotResults = localResult?.cases.length ? localResult : published
 
 const overviewHref = `#${new URLSearchParams({ mode: 'prompts', dataset: arxivMathItem.id })}`;
 const recordsHref = `${overviewHref}&view=records`;
+const languageLegend = languages.map(({ label, color }) => ({ name: label, color }));
+
+function languageScores(data: PilotResults) {
+  const matched = data.cases.filter(task => languages.every(({ key }) => typeof task.responses[key].correct === 'boolean'));
+  return { matched, correct: languages.map(({ key }) => matched.filter(task => task.responses[key].correct).length) };
+}
+function accuracyOption(data: PilotResults): EChartsOption {
+  const { matched, correct } = languageScores(data);
+  return {
+    aria: { enabled: true },
+    textStyle: { fontFamily: 'DM Sans Variable, Microsoft YaHei, sans-serif', color: '#637381', fontSize: 11 },
+    grid: { left: 48, right: 24, top: 28, bottom: 38 },
+    tooltip: { trigger: 'axis', confine: true, renderMode: 'richText', formatter: params => {
+      const item = (Array.isArray(params) ? params[0] : params);
+      return `${languages[item.dataIndex].label}：${correct[item.dataIndex]}/${matched.length} 题正确（${matched.length ? format(correct[item.dataIndex] / matched.length * 100) : '—'}%）`;
+    } },
+    xAxis: { type: 'category', data: languages.map(item => item.label), axisTick: { show: false }, axisLine: { show: false } },
+    yAxis: { type: 'value', min: 0, max: 100, axisLabel: { formatter: '{value}%' }, splitLine: { lineStyle: { type: 'dashed', color: '#e3eaf1' } } },
+    series: [{ type: 'bar', barMaxWidth: 34, label: { show: true, position: 'top', color: '#1c252e', formatter: params => `${correct[params.dataIndex]}/${matched.length}` },
+      data: languages.map((item, index) => ({ value: matched.length ? correct[index] / matched.length * 100 : null, itemStyle: { color: item.color, borderRadius: [4, 4, 0, 0] } })) }],
+  };
+}
+
+export function ArxivMathOverview() {
+  const { matched } = languageScores(result);
+  return <section className="dataset-card chart-panel" data-navigable onClick={event => followChartCard(event, overviewHref)}>
+    <div className="dataset-card-heading"><div className="dataset-icon"><Languages size={20} aria-hidden="true" /></div>
+      <div><h3><a href={overviewHref}>语言对照 · ArXivMath</a></h3><span>数学推理 · 中文、日语与英文提示</span></div>
+      <Tooltip title="查看语言对照"><IconButton component="a" href={overviewHref} aria-label="查看语言对照"><ArrowRight size={19} /></IconButton></Tooltip>
+    </div>
+    <ChartLegend title="提示语言" shape="bar" items={languageLegend} />
+    <Chart option={accuracyOption(result)} label="三语共同判分题目的正确率" height={218} />
+    <div className="dataset-card-footer"><span>{result.cases.length} 道题 · {result.answer_count}/{result.planned_count} 次作答</span><span>{matched.length} 道三语共同判分题目</span></div>
+  </section>;
+}
+
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
 function metricValue(row: Response, metric: Metric): number | null {
@@ -76,7 +114,7 @@ function ResourceChart({ cases, metric, title }: { cases: Task[]; metric: Metric
   const option: EChartsOption = {
     aria: { enabled: true },
     animationDuration: 400,
-    grid: { left: 8, right: 18, top: 22, bottom: 34, containLabel: true },
+    grid: { left: 12, right: 18, top: 40, bottom: 34, containLabel: true },
     color: languages.map(({ color }) => color),
     tooltip: {
       trigger: 'axis',
@@ -98,7 +136,8 @@ function ResourceChart({ cases, metric, title }: { cases: Task[]; metric: Metric
       type: 'value',
       min: 0,
       name: unit,
-      nameTextStyle: { color: '#506178' },
+      nameGap: 12,
+      nameTextStyle: { color: '#506178', fontSize: 11, lineHeight: 16 },
       splitNumber: 4,
       axisLabel: { color: '#435469', formatter: value => isTime ? format(Number(value), 0) : compact.format(Number(value)) },
       splitLine: { lineStyle: { color: '#d9e2ed', type: 'dashed' } },
@@ -131,12 +170,11 @@ function ResourceChart({ cases, metric, title }: { cases: Task[]; metric: Metric
 function LanguageOverview({ result, entry }: { result: PilotResults; entry: React.Ref<HTMLAnchorElement> }) {
   const [token, setToken] = useState<TokenMetric>('total');
   const tokenName = tokenOptions.find(([key]) => key === token)?.[1];
-  const matchedScores = result.cases.filter(task => languages.every(({ key }) => task.responses[key].correct !== null));
+  const matchedScores = result.cases.filter(task => languages.every(({ key }) => typeof task.responses[key].correct === 'boolean'));
   const changes = matchedScores.filter(task => new Set(languages.map(({ key }) => task.responses[key].correct)).size > 1);
 
   return <>
-    <Box component="section" className="panel chart-panel" aria-labelledby="language-comparison-title"
-      sx={{ background: 'linear-gradient(140deg, #f8fbff 0%, #ffffff 50%, #f6fbfa 100%)' }}>
+    <Box component="section" className="panel chart-panel" aria-labelledby="language-comparison-title">
       <div className="panel-heading">
         <div>
           <h2 id="language-comparison-title">中日英同题对照</h2>
@@ -203,7 +241,7 @@ function LanguageRecords({ result }: { result: PilotResults }) {
   return <>
     <section className="panel chart-panel" aria-labelledby="language-records-title">
       <div className="panel-heading">
-        <div><h2 id="language-records-title">逐题判分</h2><p>点击题号查看来源、判分、耗时与 Token 明细。</p></div>
+        <div><h3 id="language-records-title">逐题判分</h3><p>点击题号查看来源、判分、耗时与 Token 明细。</p></div>
       </div>
       <TableContainer sx={{ px: 'var(--chart-inline-inset)', pb: 2 }}>
         <Table size="small" aria-label="按题比较中日英作答" sx={{ '& th, & td': { px: { xs: 0.5, sm: 2 } } }}>
@@ -227,7 +265,7 @@ function LanguageRecords({ result }: { result: PilotResults }) {
     </section>
     <section className="panel chart-panel" aria-labelledby="language-question-title">
       <div className="panel-heading">
-        <div><h2 id="language-question-title">第 {selected.id} 题</h2>
+        <div><h3 id="language-question-title">第 {selected.id} 题</h3>
           <Button size="small" component="a" href={`https://arxiv.org/abs/${selected.source}`} target="_blank"
             rel="noreferrer" endIcon={<ArrowUpRight size={14} />}>来源论文</Button>
         </div>
@@ -273,6 +311,10 @@ function ArxivMathResults({ result, records, onBack }: { result: PilotResults; r
   const back = useRef<HTMLAnchorElement>(null);
   const entry = useRef<HTMLAnchorElement>(null);
   const lastView = useRef(records);
+  const { matched } = languageScores(result);
+  const changed = matched.filter(task => new Set(languages.map(({ key }) => task.responses[key].correct)).size > 1).length;
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, []);
+
 
   useEffect(() => {
     if (records) {
@@ -285,14 +327,23 @@ function ArxivMathResults({ result, records, onBack }: { result: PilotResults; r
     lastView.current = records;
   }, [records]);
 
-  return <>
-    <div className="page-heading">
-      <div><h1>{records ? '语言对照 · 数据详情' : '语言对照'}</h1><p>ArXivMath 2026 年 9 月版 · GPT 6.1 Sol High</p></div>
-      {records
-        ? <Button component="a" href={overviewHref} ref={back} startIcon={<ArrowLeft size={17} />}>返回语言对照</Button>
-        : <Button startIcon={<ArrowLeft size={17} />} onClick={onBack}>返回提示词策略</Button>}
+  return <div className="language-page">
+    <div className="page-heading"><div><h1>{records ? '语言对照 · 数据详情' : '语言对照'}</h1><p>ArXivMath 2026 年 9 月版 · GPT 6.1 Sol · High</p></div></div>
+    {!records && <ContextSection title="实验内容说明">
+      <p>在同一批数学推理题上，用中文、日语和英文分别独立作答，比较正确率、请求耗时和 Token 消耗。</p>
+      <p>正确率使用三语均已判分的共同题目；资源中位数使用三语对应指标均有效的题目。缺测留空，逐题判分与记录可在数据详情中核查。</p>
+    </ContextSection>}
+    <div className="detail-controls">
+      {records ? <Button component="a" href={overviewHref} ref={back} startIcon={<ArrowLeft size={16} />}>返回语言对照</Button>
+        : <Button startIcon={<ArrowLeft size={16} />} onClick={onBack}>比较总览</Button>}
+    </div>
+    <div className="summary-strip detail-summary" aria-label="语言对照数据摘要">
+      <div><span>已回收作答 / 计划作答</span><strong>{result.answer_count}<small>/ {result.planned_count}</small></strong></div>
+      <div><span>共同判分 / 题目总数</span><strong>{matched.length}<small>/ {result.cases.length} 题</small></strong></div>
+      <div><span>同题判分发生变化</span><strong>{changed}<small>道题</small></strong></div>
+      <div><span>提示语言</span><strong>{languages.length}<small>种 · 独立作答</small></strong></div>
     </div>
     <Box hidden={records}><LanguageOverview result={result} entry={entry} /></Box>
     {records && <LanguageRecords result={result} />}
-  </>;
+  </div>;
 }

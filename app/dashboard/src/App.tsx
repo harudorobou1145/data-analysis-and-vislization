@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 import { Alert, Box, Button, Checkbox, Chip, CircularProgress, Collapse, Drawer, Fab, IconButton, InputAdornment, ListItemButton, MenuItem, Select, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField, ToggleButton, ToggleButtonGroup, Tooltip, useScrollTrigger } from '@mui/material';
-import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, BrainCircuit, ChartNoAxesCombined, ChevronRight, ClipboardPenLine, CodeXml, Database, FlaskConical, Layers3, Menu, MessagesSquare, RotateCcw, Route, ScanEye, Search, ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
+import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, BrainCircuit, ChartNoAxesCombined, ChevronRight, ClipboardPenLine, CodeXml, Database, FlaskConical, Layers3, Lightbulb, Menu, MessagesSquare, RotateCcw, Route, ScanEye, Search, ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
 import { Chart } from './Chart';
 import { ContextSection } from './ContextSection';
 import { ComparisonMatrix } from './ExperimentComparison';
@@ -13,9 +13,10 @@ import { commonCases, exportTopRows } from './topbench-data';
 import type { TopData } from './topbench-data';
 import { PromptOverview } from './PromptOverview';
 import { languageItem, LanguagePilot } from './PilotPages';
-import { arxivMathItem, ArxivMathPilot } from './ArxivMathPilot';
-import { duelItem, ModelDuel } from './Gomoku';
+import { arxivMathItem, ArxivMathOverview, ArxivMathPilot } from './ArxivMathPilot';
+import { duelItem, GomokuOverview, ModelDuel } from './Gomoku';
 import { TaskGuide } from './TaskGuide';
+import { FindingsPage } from './FindingsPage';
 import { CollaborativePage } from './CollaborativePage';
 import { CollaborativeOverview } from './CollaborativeOverview';
 import VideoMmePage, { VideoMmeOverview, videoMmeItem } from './VideoMmePage';
@@ -81,9 +82,15 @@ export function App() {
   const [route, setRoute] = useState(AppState);
   const [mobile, setMobile] = useState(false);
   const [expandedDirections, setExpandedDirections] = useState<ComparisonDirection[]>(() =>
-    ['overview', 'task-guide'].includes(route.dataset) ? [] : [route.direction],
+    ['overview', 'task-guide', 'findings'].includes(route.dataset) ? [] : [route.direction],
   );
   const [search, setSearch] = useState('');
+  useEffect(() => {
+    if (['task-guide', 'findings'].includes(route.dataset)) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      document.getElementById('page-top')?.focus({ preventScroll: true });
+    }
+  }, [route.dataset]);
   useEffect(() => {
     const abort = new AbortController();
     fetch(`${import.meta.env.BASE_URL}analysis-data.json`, { signal: abort.signal })
@@ -95,7 +102,7 @@ export function App() {
     const listener = () => {
       const next = AppState();
       setRoute(next);
-      if (!['overview', 'task-guide'].includes(next.dataset)) {
+      if (!['overview', 'task-guide', 'findings'].includes(next.dataset)) {
         const section = next.direction;
         setExpandedDirections(current => current.includes(section) ? current : [...current, section]);
       }
@@ -123,6 +130,7 @@ export function App() {
   const isDuel = datasetId === duelItem.id;
   const isStrategyDataset = isPromptDataset(datasetId);
   const isTaskGuide = datasetId === 'task-guide';
+  const isFindings = datasetId === 'findings';
   const isCollaborative = datasetId === collaborativeItem.id;
   const comparisonLabel = mode === 'depth' ? '思考深度' : '不同模型';
   const taskGuideHref = `#${new URLSearchParams({ mode: direction, dataset: 'task-guide' })}`;
@@ -137,6 +145,7 @@ export function App() {
   const showArxivMath = matchesSearch('ArXivMath 语言对照 中日英 中英日 中英 中文 日语 英文');
   const showDuel = mode === 'models' && matchesSearch('模型对战 五子棋');
   const showCollaborative = matchesSearch('协作实验 collaborative10 正常协作 受扰协作');
+  const promptPreviewCount = Number(showVideoMme) + Number(showTopBench && topData && !topError) + Number(showArxivMath);
   const coverage = overviewStats(data, topData, direction);
   const overviewDescription = isPromptOverview
     ? '固定 GPT 6.1 Sol High，比较隐私保护策略、视频问答输入和提示语言。'
@@ -156,8 +165,9 @@ export function App() {
   ] as const;
   const renderSidebar = (idPrefix: string) => <>
     <a className="brand" href="#mode=depth&dataset=overview" aria-label="CodeDepth 首页"><div className="brand-mark"><Layers3 size={24} /></div><span>CodeDepth<span className="brand-dot">.</span></span></a>
-    <ListItemButton selected={!dataset && !isStrategyDataset && !isTaskGuide && !isCollaborative && !isDuel} onClick={() => navigateOverview(direction)} className="nav-item"><Activity size={20} /><span>比较总览</span></ListItemButton>
+    <ListItemButton selected={!dataset && !isStrategyDataset && !isTaskGuide && !isFindings && !isCollaborative && !isDuel} onClick={() => navigateOverview(direction)} className="nav-item"><Activity size={20} /><span>比较总览</span></ListItemButton>
     <ListItemButton component="a" href={taskGuideHref} selected={isTaskGuide} aria-current={isTaskGuide ? 'page' : undefined} onClick={() => { setMobile(false); setSearch(''); }} className="nav-item"><ClipboardPenLine size={20} /><span>任务说明</span></ListItemButton>
+    <ListItemButton component="a" href="#dataset=findings" selected={isFindings} aria-current={isFindings ? 'page' : undefined} onClick={() => { setMobile(false); setSearch(''); }} className="nav-item"><Lightbulb size={20} /><span>结果与发现</span></ListItemButton>
     <span className="nav-label research-label">研究方向</span>
     {researchDirections.map(({ id, name, icon: Icon, datasets }) => {
       const expanded = expandedDirections.includes(id);
@@ -192,17 +202,48 @@ export function App() {
     </div>
   </>;
 
+  function moveSpotlight(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType !== 'mouse') return;
+    const { currentTarget, target, clientX, clientY } = event;
+    const surfaceSelector = '.dataset-card, .panel, .tb-strategy-card, .glass-band, .guide-pipeline';
+    const hoveredCard = target instanceof Element ? target.closest<HTMLElement>('[data-navigable]') : null;
+    const surfaces = Array.from(currentTarget.querySelectorAll<HTMLElement>(surfaceSelector), surface => ({
+      surface,
+      rect: surface.getBoundingClientRect(),
+    }));
+    for (const { surface, rect } of surfaces) {
+      surface.style.setProperty('--spotlight-x', `${clientX - rect.left - surface.clientLeft}px`);
+      surface.style.setProperty('--spotlight-y', `${clientY - rect.top - surface.clientTop}px`);
+      if (surface === hoveredCard && rect.width && rect.height) {
+        const horizontal = 2 * (clientX - rect.left) / rect.width - 1;
+        const vertical = 2 * (clientY - rect.top) / rect.height - 1;
+        const limit = Math.max(1, Math.hypot(horizontal, vertical));
+        const tilt = 8;
+        surface.style.setProperty('--tilt-x', `${-vertical * tilt / limit}deg`);
+        surface.style.setProperty('--tilt-y', `${horizontal * tilt / limit}deg`);
+      }
+    }
+    currentTarget.querySelector('[data-tilting]')?.removeAttribute('data-tilting');
+    if (hoveredCard && currentTarget.contains(hoveredCard)) hoveredCard.setAttribute('data-tilting', '');
+    currentTarget.setAttribute('data-spotlight', '');
+  }
+
+  function clearSpotlight(event: PointerEvent<HTMLElement>) {
+    event.currentTarget.removeAttribute('data-spotlight');
+    event.currentTarget.querySelector('[data-tilting]')?.removeAttribute('data-tilting');
+  }
+
   return <div className="app-shell">
     <aside className="desktop-nav">{renderSidebar('desktop')}</aside>
     <Drawer open={mobile} onClose={() => setMobile(false)} slotProps={{ paper: { sx: { width: 270, p: 2.5, background: 'var(--canvas-gradient), var(--canvas-base)' } } }}><IconButton aria-label="关闭导航" onClick={() => setMobile(false)} sx={{ alignSelf: 'flex-end' }}><X size={20} /></IconButton>{renderSidebar('mobile')}</Drawer>
     <div className="main-shell">
-      <header className="topbar" id="page-top" tabIndex={-1}><div className="breadcrumbs"><IconButton className="mobile-menu" aria-label="打开导航" onClick={() => setMobile(true)}><Menu size={22} /></IconButton><span>CodeDepth</span><ChevronRight size={14} /><strong>{isTaskGuide ? '任务说明' : isStrategyDataset ? '提示词策略' : dataset || isCollaborative || isDuel ? comparisonLabel : '比较总览'}</strong>{(dataset || isStrategyDataset || isCollaborative || isDuel) && <><ChevronRight size={14} /><span className="breadcrumb-dataset">{isLanguage ? languageItem.name : isStrategyDataset ? promptDatasets.find(item => item.id === datasetId)?.name : isCollaborative ? collaborativeItem.name : isDuel ? duelItem.name : dataset?.name}</span></>}</div></header>
-      <main>
+      <header className="topbar" id="page-top" tabIndex={-1}><div className="breadcrumbs"><IconButton className="mobile-menu" aria-label="打开导航" onClick={() => setMobile(true)}><Menu size={22} /></IconButton><span>CodeDepth</span><ChevronRight size={14} /><strong>{isTaskGuide ? '任务说明' : isFindings ? '结果与发现' : isStrategyDataset ? '提示词策略' : dataset || isCollaborative || isDuel ? comparisonLabel : '比较总览'}</strong>{(dataset || isStrategyDataset || isCollaborative || isDuel) && <><ChevronRight size={14} /><span className="breadcrumb-dataset">{isLanguage ? languageItem.name : isStrategyDataset ? promptDatasets.find(item => item.id === datasetId)?.name : isCollaborative ? collaborativeItem.name : isDuel ? duelItem.name : dataset?.name}</span></>}</div></header>
+      <main onPointerMove={moveSpotlight} onPointerLeave={clearSpotlight} onPointerCancel={clearSpotlight}>
         <div className={`route-content${isTopBench ? ' route-content-lazy' : ''}`} key={isTaskGuide ? 'task-guide' : `${direction}:${datasetId}`}>
-        {!isStrategyDataset && !isTaskGuide && !isCollaborative && !isDuel && (
+        {!isStrategyDataset && !isTaskGuide && !isFindings && !isCollaborative && !isDuel && (
           <div className={dataset ? 'page-heading' : 'page-heading overview-hero'}>
             <div>
-              <h1>{dataset?.name ?? 'AI 对话行为分析'}</h1>
+              <h1>{dataset?.name ?? '比较总览'}</h1>
               <p>{dataset ? (mode === 'depth' ? 'GPT 6.1 Sol · Low / High / Ultra' : 'GPT 6.1 Sol / GPT 6 Luna / DeepSeek Flash · High') : overviewDescription}</p>
             </div>
             <Button variant="outlined" startIcon={<ArrowDownToLine size={17} />} onClick={exportCurrent} disabled={isPromptOverview && !topData}>
@@ -210,16 +251,20 @@ export function App() {
             </Button>
           </div>
         )}
-        {isArxivMath ? <ArxivMathPilot records={records} onBack={() => navigateOverview('prompts')} /> : isLanguage ? <LanguagePilot onBack={() => navigateOverview('prompts')} /> : isDuel ? <ModelDuel onBack={() => navigateOverview('models')} /> : isVideoMme ? <VideoMmePage chartId={chartId} records={records} onBack={() => navigateOverview('prompts')} /> : isCollaborative ? <CollaborativePage mode={mode} /> : isTaskGuide ? <PageSections items={[
-          ['guide-pipeline', '数据处理流程'], ['guide-record', '记录实例'], ['guide-video', '示意视频'],
-          ['guide-questions', '研究问题'], ['guide-workflow', '各阶段处理规则'], ['guide-fields', '字段来源'],
+        {isFindings ? <FindingsPage data={data} topData={topData} topError={topError} /> : isArxivMath ? <ArxivMathPilot records={records} onBack={() => navigateOverview('prompts')} /> : isLanguage ? <LanguagePilot onBack={() => navigateOverview('prompts')} /> : isDuel ? <ModelDuel onBack={() => navigateOverview('models')} /> : isVideoMme ? <VideoMmePage chartId={chartId} records={records} onBack={() => navigateOverview('prompts')} /> : isCollaborative ? <CollaborativePage mode={mode} /> : isTaskGuide ? <PageSections items={[
+          ['guide-purpose', '实验目的'], ['guide-design', '实验内容与方法'],
+          ['guide-questions', '研究问题'], ['guide-workflow', '各阶段处理规则'],
+          ['guide-cleaning', '数据清洗', [
+            ['guide-pipeline', '数据处理流程'], ['guide-record', '记录实例'], ['guide-video', '示意视频'],
+            ['guide-fields', '字段来源'],
+          ]],
         ]}><TaskGuide /></PageSections> : isTopBench ? <Suspense fallback={<Box sx={{ py: 10, textAlign: 'center' }}><CircularProgress /></Box>}><TopBenchPage onBack={() => navigateOverview('prompts')} /></Suspense> : dataset ? <Detail key={`${mode}-${dataset.id}`} dataset={dataset} data={data} mode={mode} groups={groups} chartId={chartId} records={records} onBack={() => navigate(mode)} /> : <PageSections items={[
           ['overview-summary', '数据总览'],
           ...(!isPromptOverview ? [['overview-matrix', '指标比较'] as const] : []),
           ['overview-results', '数据集表现'], ['overview-context', '实验内容说明'],
         ]}>
-          <ToggleButtonGroup exclusive value={direction} onChange={(_, value: ComparisonDirection | null) => value && navigateOverview(value)} className="direction-tabs" aria-label="研究方向"><ToggleButton value="depth"><BrainCircuit size={18} />思考深度</ToggleButton><ToggleButton value="models"><ChartNoAxesCombined size={18} />不同模型</ToggleButton><ToggleButton value="prompts"><ShieldCheck size={18} />提示词策略</ToggleButton></ToggleButtonGroup>
-          <div className="summary-strip" data-chart-section="overview-summary" tabIndex={-1} aria-label="数据总览">
+          <ToggleButtonGroup exclusive value={direction} onChange={(_, value: ComparisonDirection | null) => value && navigateOverview(value)} className="direction-tabs overview-direction-tabs" aria-label="研究方向"><ToggleButton value="depth"><BrainCircuit size={18} />思考深度</ToggleButton><ToggleButton value="models"><ChartNoAxesCombined size={18} />不同模型</ToggleButton><ToggleButton value="prompts"><ShieldCheck size={18} />提示词策略</ToggleButton></ToggleButtonGroup>
+          <div className="summary-strip overview-summary" data-chart-section="overview-summary" tabIndex={-1} aria-label="数据总览">
             <div><span>正式数据集</span><strong>{coverage.datasetsTotal}<small>全部 · 当前方向{coverage.datasetsCurrent}个</small></strong></div>
             <div><span>{isPromptOverview ? 'TOP-Bench 记录' : '当前方向记录'}</span><strong>{coverage.recordsCurrent?.toLocaleString() ?? '—'}<small>条</small></strong></div>
             <div className="experiment-conditions">
@@ -232,18 +277,17 @@ export function App() {
             <ComparisonMatrix datasets={formalDatasets} rows={modeRows} mode={mode} groups={groups} />
           </div>}
           <div className="section-toolbar" data-chart-section="overview-results" tabIndex={-1}><div><h2>数据集表现</h2><p>{isPromptOverview ? '同题配对 · 隐私保护、视频问答和语言对照' : '独立评分尺度 · 同题重复先取均值'}</p></div><div className="toolbar-controls"><TextField size="small" placeholder="查找数据集" aria-label="查找数据集" value={search} onChange={event => setSearch(event.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} /></InputAdornment> } }} /></div></div>
-          {isPromptOverview ? <div className="prompt-overview-layout"><div className={`prompt-overview-grid${showVideoMme && showTopBench && topData && !topError ? '' : ' single-preview'}`}>
+          {isPromptOverview ? <div className="prompt-overview-layout"><div className={`prompt-overview-grid${promptPreviewCount > 1 ? '' : ' single-preview'}`}>
             {showVideoMme && <VideoMmeOverview />}
             {showTopBench && (topError ? <Alert severity="error">TOP-Bench 数据加载失败：{topError}</Alert> : !topData ? <Box sx={{ py: 8, textAlign: 'center' }}><CircularProgress /></Box> : <PromptOverview data={topData} onOpen={() => openStrategy('topbench3')} />)}
-            {showArxivMath && <Panel title="语言对照 · ArXivMath" subtitle="中文、日语、英文 · 同题比较正确率、耗时和 Token" action={<Button endIcon={<ArrowRight size={16} />} onClick={() => openStrategy(arxivMathItem.id)}>查看语言对照</Button>}><></></Panel>}
+            {showArxivMath && <ArxivMathOverview />}
             {!showArxivMath && !showVideoMme && !showTopBench && <Alert severity="info">没有匹配的数据集。</Alert>}
           </div></div> : <><div className="dataset-grid">{datasets.map(item => {
             const rows = modeRows.filter(row => row.dataset === item.id);
             const missing = groups.filter(group => !rows.some(row => groupKey(row, mode) === group.key));
             const DatasetIcon = datasetIcons[item.id] ?? Database;
             return <section className="dataset-card" data-navigable key={item.id}><div className="dataset-card-heading"><div className="dataset-icon"><DatasetIcon size={20} aria-hidden="true" /></div><div><h3>{item.name}</h3><span>{item.kind} · {item.metric}{item.max === 100 ? ' (%)' : ' / 10'}</span></div><Tooltip title={`查看 ${item.name}`}><IconButton aria-label={`查看 ${item.name}`} onClick={() => navigate(mode, item.id)}><ArrowRight size={19} /></IconButton></Tooltip></div><Chart option={scoreOption(rows, item, mode, groups)} label={`${item.name}评分比较`} height={218} /><div className="dataset-card-footer"><span>{rows.filter(row => row.score !== null).length} 条有效评分 · {new Set(rows.map(row => row.task)).size} 道题</span><span className={missing.length ? 'missing-text' : 'complete-text'}>{missing.length ? `缺测 ${missing.map(group => group.label).join(' / ')}` : '条件齐全'}</span></div></section>;
-          })}{showCollaborative && <CollaborativeOverview mode={mode} />}</div>
-          {showDuel && <Panel title="五子棋对战" subtitle="15×15 空棋盘 · 三模型交换先手 · 回放每一步" action={<Button endIcon={<ArrowRight size={16} />} onClick={() => navigate('models', duelItem.id)}>查看对局</Button>}><></></Panel>}
+          })}{showCollaborative && <CollaborativeOverview mode={mode} />}{showDuel && <GomokuOverview />}</div>
           {!showDuel && !datasets.length && !showCollaborative && <Alert severity="info">没有匹配的数据集。</Alert>}</>}
           <div data-chart-section="overview-context" tabIndex={-1}>
             <ContextSection title="实验内容说明">

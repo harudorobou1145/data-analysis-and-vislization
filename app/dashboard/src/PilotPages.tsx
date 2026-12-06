@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Chip } from '@mui/material';
+import { Alert, Box, Button } from '@mui/material';
 import { ArrowLeft } from 'lucide-react';
 import { Chart } from './Chart';
 import { median } from './data';
@@ -36,12 +36,13 @@ export function LanguagePilot({ onBack }: { onBack: () => void }) {
     <div className="page-heading"><div><h1>中英提示词对照</h1><p>GPT 6.1 Sol · High · 自编组合数学题</p></div>
       <Button startIcon={<ArrowLeft size={17} />} onClick={onBack}>返回提示词策略</Button>
     </div>
+    <div className="summary-strip detail-summary" aria-label="中英提示词对照数据摘要">
+      {languages.map(([key, label], index) => <div key={key}><span>{label}正确数</span><strong>{totals[index]}<small>/ {comparable.length} 题</small></strong></div>)}
+      <div><span>同题判分发生变化</span><strong>{flips}<small>道题</small></strong></div>
+      <div><span>共同有效 / 题目总数</span><strong>{comparable.length}<small>/ {pairs.length} 题</small></strong></div>
+    </div>
     <section className="panel">
       <div className="panel-heading"><div><h3>同题正确数</h3><p>每题每种语言各答一次，独立上下文，按最终整数判分。</p></div></div>
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        {languages.map(([key, label], index) => <Chip key={key} label={`${label} ${totals[index]} / ${comparable.length}`} />)}
-        <Chip label={`${flips} 题判分发生变化`} variant="outlined" />
-      </Box>
       <Chart label="中文和英文提示的同题正确数" height={230} option={{
         grid: { left: 45, top: 30, right: 22, bottom: 30 },
         xAxis: { type: 'category', data: languages.map(([, label]) => label) },

@@ -9,6 +9,8 @@ const questions = [
   ['模型之间的差异会随任务类型变化吗？', '固定 High 档，同题比较 Sol、Luna 与 DeepSeek Flash，分别观察不同任务类型。'],
   ['交互与修复如何改变任务结果？', '观察代码首轮失败后需要几轮修复才首次通过，以及环境交互中的动作和失败反馈如何分布。'],
   ['提示策略如何影响完成度与隐私保护？', '在 TOP-Bench 的同题上比较原始提示、TNM、CBD，观察完成和泄漏结果的变化。'],
+  ['视频采样帧与策略提示能带来多少增益？', '在相同字幕和题目下比较四种输入条件，检查净正确率变化以及每题的得失。'],
+  ['协作干扰会改变原本可完成的任务吗？', '在通过独做门槛的共同场景中比较正常与受扰协作，观察通过转失败及失败转通过的结果迁移。'],
 ];
 
 const stages = [
@@ -58,8 +60,8 @@ function RecordExample() {
     ['哪些记录进入正式主图？', '开放问答与 HSS 使用 formal；HumanEval+ 和 ALFWorld 使用 initial。因此 EP000 进入 HumanEval+ 首轮比较。历史预实验与修复记录不混入正式主图，TOP-Bench 按提示策略单独统计。'],
     ...cleaningCases,
   ];
-  return <section className="glass-band" aria-labelledby="guide-record" data-chart-section="guide-record" tabIndex={-1}>
-    <h2 id="guide-record">一条记录如何进入仪表盘</h2>
+  return <section className="guide-cleaning-subsection" aria-labelledby="guide-record" data-chart-section="guide-record" tabIndex={-1}>
+    <h3 id="guide-record">一条记录如何进入仪表盘</h3>
     <Typography component="p" variant="body2">以 HumanEval+ 的 EP000 为例，展开数据处理流程中的字段对齐与指标发布。来源是已归档的正式首轮运行索引，不是 API 原始响应；输出是同一次运行在仪表盘中的公开指标。</Typography>
     <figure className="guide-record-figure" aria-labelledby="guide-record-caption">
       <figcaption id="guide-record-caption"><span>图 02</span> 来源字段 → 处理规则 → 公开指标</figcaption>
@@ -86,7 +88,7 @@ function RecordExample() {
     </figure>
     <div className="guide-faq" aria-label="数据处理常见问题">
       {answers.map(([question, answer]) => <div className="guide-qa-item" key={question}>
-        <h3 className="guide-qa-question"><GuideBadge>Q</GuideBadge><span>{question}</span></h3>
+        <h4 className="guide-qa-question"><GuideBadge>Q</GuideBadge><span>{question}</span></h4>
         <div className="guide-qa-answer"><GuideBadge>A</GuideBadge><p>{answer}</p></div>
       </div>)}
     </div>
@@ -111,9 +113,53 @@ export function TaskGuide() {
     return () => controller.abort();
   }, [videoUrl]);
   return <Box className="information-page" sx={{ '& h2': { mb: 1.5 }, '& h3': { m: 0 }, '& p': { mt: 0.5, mb: 0, color: 'text.secondary', lineHeight: 1.75 } }}>
-    <div className="page-heading"><div><div className="eyebrow">RESEARCH METHOD</div><h1>任务说明</h1><p>从研究问题、原始记录到可比较指标的处理流程</p></div></div>
+    <div className="page-heading"><div><div className="eyebrow">RESEARCH METHOD</div><h1>任务说明</h1><p>实验目的、对照设计与可比较指标的处理流程</p></div></div>
 
-    <figure className="guide-pipeline glass-band" aria-labelledby="guide-pipeline-caption" data-chart-section="guide-pipeline" tabIndex={-1}>
+    <section className="glass-band" aria-labelledby="guide-purpose" data-chart-section="guide-purpose" tabIndex={-1}>
+      <h2 id="guide-purpose">实验目的</h2>
+      <p>我们希望了解：在不同类型的 AI 任务中，增加推理投入、改变模型、调整提示或引入协作，是否能改善回答质量与任务完成度，以及这些变化伴随怎样的耗时、Token 消耗和可靠性风险。</p>
+      <p>通过同题对照，把「表现是否提升」「为此投入多少资源」「在哪些条件下仍会失败」放在一起分析，为选择模型、推理档位和提示策略提供依据。结论限定于实际采集的题目、运行配置与评测规则。</p>
+    </section>
+
+    <section className="glass-band" aria-labelledby="guide-design" data-chart-section="guide-design" tabIndex={-1}>
+      <h2 id="guide-design">实验内容与方法</h2>
+      <Box component="dl" className="guide-experiment-design">
+        <div><dt>任务表现与资源</dt><dd>覆盖开放问答、图像理解、代码生成和环境交互。固定 GPT 6.1 Sol 比较 Low、High、Ultra；另固定 High 档比较 Sol、Luna 和 DeepSeek Flash。分别记录质量分或通过率，以及耗时和 Token。</dd></div>
+        <div><dt>失败反馈与修复</dt><dd>将正式首轮与后续修复分开，观察首轮失败后实际追加运行的样本，统计首次通过轮次、达到上限和中断状态；环境动作是否被接受与任务最终是否成功分别记录。</dd></div>
+        <div><dt>隐私保护提示</dt><dd>在 TOP-Bench 的同题上比较原始提示、任务必要最小化（TNM）和情境边界披露（CBD），同时检查完成率与泄漏率。使用三策略评测均完整的题目，工具返回为固定数据。</dd></div>
+        <div><dt>视频输入与策略</dt><dd>在 Video-MME-v2 同题中比较仅字幕、字幕＋策略、字幕＋采样帧、字幕＋帧＋策略四种条件；以逐题配对识别错→对和对→错的变化，结合正确率、耗时和 Token 解读。</dd></div>
+        <div><dt>协作与抗干扰</dt><dd>在 collaborative10 场景中先检查独做能力，再比较正常协作与受扰协作。跨配置比较仅使用各组都满足独做门槛、且协作判定完整的共同场景。</dd></div>
+        <div><dt>汇总与解释</dt><dd>先对同题重复运行取均值，再按题等权汇总；各数据集保留独立量表，资源比较也要求对应指标完整配对。缺失保留为空，未评测不算失败；小样本、跨批次和自动裁判的局限随结论一同说明。</dd></div>
+      </Box>
+      <p>语言对照与五子棋为扩展实验，公开结果已随仓库归档，可进入对应页面查看。已发布结果的主要观察集中在「结果与发现」中。</p>
+    </section>
+
+    <section className="glass-band" aria-labelledby="guide-questions" data-chart-section="guide-questions" tabIndex={-1}>
+      <h2 id="guide-questions">研究问题</h2>
+      <ol className="guide-numbered-list" role="list">
+        {questions.map(([title, question], index) => <li key={title}>
+          <GuideBadge>{index + 1}</GuideBadge>
+          <div><h3>{title}</h3><Typography component="p" variant="body2">{question}</Typography></div>
+        </li>)}
+      </ol>
+    </section>
+
+    <section className="glass-band" aria-labelledby="guide-workflow" data-chart-section="guide-workflow" tabIndex={-1}>
+      <h2 id="guide-workflow">各阶段处理规则</h2>
+      <ol className="guide-numbered-list" role="list">
+        {stages.map(({ title, text }, index) => <li key={title}>
+          <GuideBadge>{index + 1}</GuideBadge>
+          <div><h3>{title}</h3><Typography component="p" variant="body2">{text}</Typography></div>
+        </li>)}
+      </ol>
+    </section>
+
+    <section className="glass-band guide-cleaning" aria-labelledby="guide-cleaning" data-chart-section="guide-cleaning" tabIndex={-1}>
+      <h2 id="guide-cleaning">数据清洗</h2>
+      <p>从归档记录到公开指标，以下按处理流程、记录实例、示意视频与字段来源展开。</p>
+    <section className="guide-cleaning-subsection" aria-labelledby="guide-pipeline" data-chart-section="guide-pipeline" tabIndex={-1}>
+      <h3 id="guide-pipeline">数据处理流程</h3>
+    <figure className="guide-pipeline" aria-labelledby="guide-pipeline-caption">
       <figcaption id="guide-pipeline-caption"><span>图 01</span> 数据处理流程与阶段产物</figcaption>
       <ol role="list">
         {stages.map(({ title, icon: Icon }, index) => <li key={title}>
@@ -124,11 +170,13 @@ export function TaskGuide() {
       </ol>
     </figure>
 
+    </section>
+
     <RecordExample />
 
-    <section className="glass-band" aria-labelledby="guide-video" data-chart-section="guide-video" tabIndex={-1}>
+    <section className="guide-cleaning-subsection" aria-labelledby="guide-video" data-chart-section="guide-video" tabIndex={-1}>
       <Box sx={{ maxWidth: 820 }}>
-        <Typography component="h2" variant="subtitle1" id="guide-video">
+        <Typography component="h3" variant="subtitle1" id="guide-video">
           数据处理示意视频（15 秒）
         </Typography>
         {videoAvailable ? <Box
@@ -152,31 +200,13 @@ export function TaskGuide() {
       </Box>
     </section>
 
-    <section className="glass-band" aria-labelledby="guide-questions" data-chart-section="guide-questions" tabIndex={-1}>
-      <h2 id="guide-questions">研究问题</h2>
-      <ol className="guide-numbered-list" role="list">
-        {questions.map(([title, question], index) => <li key={title}>
-          <GuideBadge>{index + 1}</GuideBadge>
-          <div><h3>{title}</h3><Typography component="p" variant="body2">{question}</Typography></div>
-        </li>)}
-      </ol>
-    </section>
-
-    <section className="glass-band" aria-labelledby="guide-workflow" data-chart-section="guide-workflow" tabIndex={-1}>
-      <h2 id="guide-workflow">各阶段处理规则</h2>
-      <ol className="guide-numbered-list" role="list">
-        {stages.map(({ title, text }, index) => <li key={title}>
-          <GuideBadge>{index + 1}</GuideBadge>
-          <div><h3>{title}</h3><Typography component="p" variant="body2">{text}</Typography></div>
-        </li>)}
-      </ol>
-    </section>
-
-    <section className="glass-band" aria-labelledby="guide-fields" data-chart-section="guide-fields" tabIndex={-1}>
-      <h2 id="guide-fields">字段来源与处理示例</h2>
+    <section className="guide-cleaning-subsection" aria-labelledby="guide-fields" data-chart-section="guide-fields" tabIndex={-1}>
+      <h3 id="guide-fields">字段来源与处理示例</h3>
       <Box component="dl" sx={{ m: 0, '& > div': { display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '9rem minmax(0, 1fr)' }, gap: { xs: 0.5, sm: 2 }, py: 1.5, borderTop: '1px solid', borderColor: 'divider' }, '& dt': { fontWeight: 700 }, '& dd': { m: 0, color: 'text.secondary', lineHeight: 1.75 } }}>
         {fields.map(([label, rule]) => <div key={label}><dt>{label}</dt><dd>{rule}</dd></div>)}
       </Box>
+    </section>
+
     </section>
 
     <div className="method-note"><ShieldCheck size={19} aria-hidden="true" /><div><strong>实验边界</strong><p>现有 HSS 结果是在图片题上比较条件，不是有图／无图对照；CrossMath 尚未采集，不计入现有结果。</p></div></div>

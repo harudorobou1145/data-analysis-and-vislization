@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, Chip, MenuItem, Slider, TextField } from '@mui/material';
-import { ArrowLeft, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
+import { Alert, Box, Button, IconButton, MenuItem, Select, Slider, Tooltip } from '@mui/material';
+import { ArrowLeft, ArrowRight, Grid2X2, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
+import type { EChartsOption } from 'echarts';
+import { Chart } from './Chart';
+import { ChartLegend, followChartCard } from './DetailCharts';
+import { ContextSection } from './ContextSection';
+import { groupsFor } from './data';
 import replayResults from '../../../data/processed/gomoku/matchups/results.json';
 
 export const duelItem = { id: 'model-duel', name: '五子棋对战' };
@@ -18,6 +23,37 @@ type Game = { id: number; models: Record<Side, string>; turns: Move[]; line: num
   issue: { side: Side; reason: string } | null };
 type ReplayResults = { games: Game[]; boardSize: number; models: string[] };
 const results = replayResults as ReplayResults;
+const duelHref = '#mode=models&dataset=model-duel';
+const ended = (game: Game) => ['win', 'draw', 'forfeit'].includes(game.status);
+function standings(data: ReplayResults) {
+  const completed = data.games.filter(ended);
+  return groupsFor('models').filter(group => data.models.includes(group.key)).map(group => ({ ...group,
+    wins: completed.filter(game => game.winner && game.models[game.winner] === group.key).length,
+    played: completed.filter(game => Object.values(game.models).includes(group.key)).length,
+  }));
+}
+export function GomokuOverview() {
+  const completed = results.games.filter(ended);
+  const stats = standings(results);
+  const option: EChartsOption = {
+    aria: { enabled: true }, textStyle: { fontFamily: 'DM Sans Variable, Microsoft YaHei, sans-serif', color: '#637381', fontSize: 11 },
+    grid: { left: 42, right: 24, top: 28, bottom: 42 },
+    tooltip: { trigger: 'axis', confine: true, renderMode: 'richText', formatter: params => { const index = (Array.isArray(params) ? params[0] : params).dataIndex; return `${stats[index].label}：获胜 ${stats[index].wins} / 参赛 ${stats[index].played} 局`; } },
+    xAxis: { type: 'category', data: stats.map(row => row.label.replace(/ (Sol|Luna|Flash)$/, '\n$1')), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { interval: 0, lineHeight: 14 } },
+    yAxis: { type: 'value', name: '胜局', min: 0, max: Math.max(1, ...stats.map(row => row.played)), minInterval: 1, splitLine: { lineStyle: { type: 'dashed', color: '#e3eaf1' } } },
+    series: [{ type: 'bar', barMaxWidth: 34, label: { show: true, position: 'top', color: '#1c252e' }, data: stats.map(row => ({ value: row.wins, itemStyle: { color: row.color, borderRadius: [4, 4, 0, 0] } })) }],
+  };
+  return <section className="dataset-card chart-panel" data-navigable onClick={event => followChartCard(event, duelHref)}>
+    <div className="dataset-card-heading"><div className="dataset-icon"><Grid2X2 size={20} aria-hidden="true" /></div>
+      <div><h3><a href={duelHref}>五子棋对战</a></h3><span>{results.boardSize}×{results.boardSize} 棋盘 · 三模型两两交换先手</span></div>
+      <Tooltip title="查看五子棋对战"><IconButton component="a" href={duelHref} aria-label="查看五子棋对战"><ArrowRight size={19} /></IconButton></Tooltip>
+    </div>
+    <ChartLegend title="对战模型" shape="bar" items={stats.map(row => ({ name: row.label, color: row.color }))} />
+    <Chart option={option} label="五子棋对战各模型获胜局数" height={218} />
+    <div className="dataset-card-footer"><span>{completed.length}/{results.games.length} 局结束 · 每模型参赛 {stats[0]?.played ?? 0} 局</span><span>{completed.filter(game => game.status === 'draw').length} 平局</span></div>
+  </section>;
+}
+
 const column = (index: number) => String.fromCharCode(65 + index);
 const coord = (move: Move) => column(move.col) + (move.row + 1);
 const sideName = { X: '黑方', O: '白方' };
@@ -44,7 +80,9 @@ export function ModelDuel({ onBack }: { onBack: () => void }) {
 function GomokuReplay({ results, onBack }: { results: ReplayResults; onBack: () => void }) {
   const { games, boardSize: size } = results;
   const axis = Array.from({ length: size }, (_, index) => index);
-  const finished = games.filter(game => ['win', 'draw', 'forfeit'].includes(game.status));
+  const finished = games.filter(ended);
+  const stats = standings(results);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, []);
   const [gameIndex, setGameIndex] = useState(0);
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -68,33 +106,29 @@ function GomokuReplay({ results, onBack }: { results: ReplayResults; onBack: () 
     setStep(next);
   }
 
-  return <>
-    <div className="page-heading"><div><h1>五子棋对战</h1><p>15×15 空棋盘 · 三模型两两交换先手 · High</p></div>
-      <Button startIcon={<ArrowLeft size={17} />} onClick={onBack}>返回不同模型</Button>
+  return <div className="gomoku-page">
+    <div className="page-heading"><div><h1>五子棋对战</h1><p>{size}×{size} 棋盘 · 三模型两两交换先手 · High</p></div></div>
+    <ContextSection title="实验内容说明">
+      <p>让 GPT 6.1 Sol、GPT 6 Luna 和 DeepSeek Flash 两两对战，每组交换先手各进行一局。黑方先行，无禁手，同色连续五子或更多即胜。</p>
+      <p>胜负按整局结果统计，逐手回放展示落子位置、耗时与最终连线。切换对局后从空棋盘开始回放。</p>
+    </ContextSection>
+    <div className="detail-controls"><Button startIcon={<ArrowLeft size={16} />} onClick={onBack}>比较总览</Button></div>
+    <div className="summary-strip detail-summary" aria-label="五子棋对战结果摘要">
+      {stats.map(row => <div key={row.key}><span>{row.label}</span><strong>{row.wins}<small>胜 / {row.played} 局</small></strong></div>)}
+      <div><span>对局完成 / 总数</span><strong>{finished.length}<small>/ {games.length} 局 · {finished.filter(game => game.status === 'draw').length} 平局</small></strong></div>
     </div>
-    <section className="panel">
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
-        {results.models.map(id => <Chip key={id}
-          label={`${names[id]} · ${finished.filter(game => game.winner && game.models[game.winner] === id).length} 胜`} />)}
-        <Chip variant="outlined" label={`${finished.length}/${games.length} 局完成 · ${finished.filter(game => game.status === 'draw').length} 平局`} />
-      </Box>
-      <div className="panel-heading">
-        <div><h3>逐手回放</h3><p>黑方先行，无禁手，同色连续五子或更多即胜。</p></div>
-        <TextField select size="small" label="对局" value={gameIndex} sx={{ width: { xs: '100%', sm: 335 } }}
-          onChange={event => { setGameIndex(Number(event.target.value)); jump(0); }}>
-          {games.map((item, index) => <MenuItem key={item.id} value={index}>
-            {item.id}. {names[item.models.X]} 执黑 · {names[item.models.O]} 执白
-          </MenuItem>)}
-        </TextField>
+    <section className="panel chart-panel gomoku-replay" aria-labelledby="gomoku-replay-title">
+      <div className="panel-heading"><div><h3 id="gomoku-replay-title">逐手回放</h3><p>第 {game.id} 局 · 黑方先行 · 点击记录或拖动滑条查看对应局面</p></div>
+        <div className="toolbar-controls gomoku-game-select"><span>当前对局</span>
+          <Select size="small" value={gameIndex} inputProps={{ 'aria-label': '对局' }} onChange={event => { setGameIndex(Number(event.target.value)); jump(0); }}>
+            {games.map((item, index) => <MenuItem key={item.id} value={index}>{item.id}. {names[item.models.X]} 执黑 · {names[item.models.O]} 执白</MenuItem>)}
+          </Select>
+        </div>
       </div>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,540px) minmax(0,1fr)' }, gap: 3 }}>
-        <Box>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
-            {sides.map(side => <Chip key={side} variant={side === 'X' ? 'filled' : 'outlined'}
-              label={`${sideName[side]} · ${names[game.models[side]]}`} />)}
-          </Box>
-          <Box role="img" aria-label={`第 ${step} 手，${move ? `${sideName[move.side]}落在 ${coord(move)}` : '空棋盘'}`}
-            sx={{ aspectRatio: '1', position: 'relative', bgcolor: '#e9bd81', border: '1px solid #9f713e', borderRadius: 2, color: '#53391f' }}>
+      <div className="gomoku-replay-body"><div className="gomoku-layout">
+        <div><div className="gomoku-players">{sides.map(side => <span key={side}><i className={side === 'X' ? 'black' : 'white'} aria-hidden="true" />{sideName[side]} · {names[game.models[side]]}</span>)}</div>
+          <Box className="gomoku-board" role="img" aria-label={`第 ${step} 手，${move ? `${sideName[move.side]}落在 ${coord(move)}` : '空棋盘'}`}
+            sx={{ aspectRatio: '1', position: 'relative', bgcolor: '#e9bd81', border: '1px solid #9f713e', borderRadius: '8px', color: '#53391f' }}>
             <Box sx={{ position: 'absolute', inset: '7%' }}>
               {axis.map(index => {
                 const offset = `${index * 100 / (size - 1)}%`;
@@ -117,30 +151,23 @@ function GomokuReplay({ results, onBack }: { results: ReplayResults; onBack: () 
               })}
             </Box>
           </Box>
-        </Box>
-        <Box>
-          <strong>{verdict(game)} · {length} 手</strong>
-          <Box aria-live="polite" sx={{ color: 'text.secondary', mt: 1 }}>
-            {move ? `第 ${step} 手 · ${names[game.models[move.side]]} · ${coord(move)} · ${duration(move.seconds)}` : '初始空棋盘'}
-          </Box>
-          <Slider aria-label="回放手数" disabled={!length} min={0} max={Math.max(1, length)}
-            value={step} valueLabelDisplay="auto" onChange={(_, value) => jump(Number(value))} />
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-            <Button size="small" startIcon={<SkipBack size={15} />} disabled={!step} onClick={() => jump(step - 1)}>上一步</Button>
-            <Button size="small" startIcon={playing ? <Pause size={15} /> : <Play size={15} />} disabled={!length}
-              onClick={() => { if (step === length) setStep(0); setPlaying(!playing); }}>{playing ? '暂停' : '播放'}</Button>
-            <Button size="small" startIcon={<SkipForward size={15} />} disabled={step === length} onClick={() => jump(step + 1)}>下一步</Button>
-          </Box>
-          <Box component="ol" sx={{ listStyle: 'none', p: 0, mt: 2, maxHeight: 350, overflowY: 'auto' }}>
-            {game.turns.map((turn, index) => <li key={index}>
-              <Button fullWidth size="small" aria-pressed={step === index + 1} variant={step === index + 1 ? 'outlined' : 'text'}
-                onClick={() => jump(index + 1)} sx={{ justifyContent: 'space-between' }}>
-                <span>{index + 1}. {sideName[turn.side]} · {coord(turn)}</span><span>{duration(turn.seconds)}</span>
-              </Button>
-            </li>)}
-          </Box>
-        </Box>
-      </Box>
+        </div>
+        <div className="gomoku-turn-detail">
+          <h4>{verdict(game)} · {length} 手</h4>
+          <p className="gomoku-current-turn" aria-live="polite">{move ? `第 ${step} 手 · ${names[game.models[move.side]]} · ${coord(move)} · ${duration(move.seconds)}` : '初始空棋盘'}</p>
+          <div className="gomoku-playback"><Slider aria-label="回放手数" disabled={!length} min={0} max={Math.max(1, length)} value={step} valueLabelDisplay="auto" onChange={(_, value) => jump(Number(value))} /></div>
+          <div className="gomoku-actions">
+            <Button size="small" variant="outlined" startIcon={<SkipBack size={15} />} disabled={!step} onClick={() => jump(step - 1)}>上一步</Button>
+            <Button size="small" variant="outlined" startIcon={playing ? <Pause size={15} /> : <Play size={15} />} disabled={!length} onClick={() => { if (step === length) setStep(0); setPlaying(!playing); }}>{playing ? '暂停' : '播放'}</Button>
+            <Button size="small" variant="outlined" startIcon={<SkipForward size={15} />} disabled={step === length} onClick={() => jump(step + 1)}>下一步</Button>
+          </div>
+          <ol className="gomoku-moves" aria-label="逐手落子记录">{game.turns.map((turn, index) => <li key={index}>
+            <Button fullWidth size="small" aria-pressed={step === index + 1} onClick={() => jump(index + 1)}>
+              <span>{index + 1}. {sideName[turn.side]} · {coord(turn)}</span><span>{duration(turn.seconds)}</span>
+            </Button>
+          </li>)}</ol>
+        </div>
+      </div></div>
     </section>
-  </>;
+  </div>;
 }

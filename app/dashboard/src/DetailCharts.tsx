@@ -592,20 +592,30 @@ function useChartSections() {
   return { results, current, jump };
 }
 
+type PageSectionItem = readonly [id: string, title: string, children?: readonly PageSectionItem[]];
+
 export function PageSections({ items, children }: {
-  items: ReadonlyArray<readonly [string, string]>;
+  items: readonly PageSectionItem[];
   children: import('react').ReactNode;
 }) {
   const { results, current, jump } = useChartSections();
-  return <div className="page-sections" ref={results}>
-    <nav className="chart-navigation page-section-nav" aria-label="章节目录">
-      <h2>章节目录</h2>
-      {[['overview', '页首'], ...items].map(([id, title]) => (
-        <ListItemButton key={id} component="button" type="button" className="chart-nav-item"
-          selected={current === id} aria-current={current === id ? 'location' : undefined} onClick={() => jump(id)}>
+  const active = current === 'overview' ? items[0]?.[0] : current;
+  const nested = items.some(([, , children]) => children?.length);
+  function renderItems(entries: readonly PageSectionItem[], depth = 0) {
+    return <ul className={`page-section-list${depth ? ' page-section-children' : ''}`}>
+      {entries.map(([id, title, children]) => <li key={id}>
+        <ListItemButton component="button" type="button" className="chart-nav-item"
+          selected={active === id} aria-current={active === id ? 'location' : undefined} onClick={() => jump(id)}>
           {title}
         </ListItemButton>
-      ))}
+        {children?.length ? renderItems(children, depth + 1) : null}
+      </li>)}
+    </ul>;
+  }
+  return <div className="page-sections" ref={results}>
+    <nav className={`chart-navigation page-section-nav${nested ? ' has-nested-sections' : ''}`} aria-label="章节目录">
+      <h2>章节目录</h2>
+      {renderItems(items)}
     </nav>
     <div className="page-section-content">{children}</div>
   </div>;
