@@ -15,6 +15,7 @@ import type { TokenMetric } from './DetailCharts';
 import { downloadRows, format, groupKey, groupsFor, inMode, matchingTasks, mean, median, modelNames, numberAnalysisTasks, overviewStats, taskMean } from './data';
 import type { ComparisonDirection, Data, Dataset, Group, Mode, Row } from './data';
 import { commonCases, exportTopRows, numberTopTasks } from './topbench-data';
+import { buildDepthRows, buildModelRows, buildPromptRows, downloadUnion } from './export-unified';
 import type { TopData } from './topbench-data';
 import { PromptOverview } from './PromptOverview';
 import { languageItem, LanguagePilot } from './PilotPages';
@@ -160,8 +161,14 @@ export function App() {
     : `固定${mode === 'depth' ? '模型 GPT 6.1 Sol' : '思考深度 High'}，比较 ${groups.map(group => group.label).join('、')}。`;
   const exportCurrent = () => {
     if (isPromptOverview) {
-      if (topData) exportTopRows(topData, commonCases(topData).map(c => c.task_id));
-    } else downloadRows(modeRows.filter(row => !dataset || row.dataset === dataset.id), dataset?.id ?? mode);
+      if (topData) downloadUnion(buildPromptRows(topData), '提示词策略');
+      return;
+    }
+    if (dataset) {
+      downloadRows(modeRows.filter(row => row.dataset === dataset.id), dataset.id);
+      return;
+    }
+    downloadUnion(mode === 'depth' ? buildDepthRows(data.rows) : buildModelRows(data.rows), mode === 'depth' ? '思考深度' : '不同模型');
   };
   const modeRows = data.rows.filter(row => inMode(row, mode) && formalDatasets.some(item => item.id === row.dataset));
   const datasets = formalDatasets.filter(item => matchesSearch(`${item.name} ${item.kind} ${item.id}`));
@@ -250,7 +257,7 @@ export function App() {
               <p>{dataset ? (mode === 'depth' ? 'GPT 6.1 Sol · Low / High / Ultra' : 'GPT 6.1 Sol / GPT 6 Luna / DeepSeek Flash · High') : overviewDescription}</p>
             </div>
             <Button variant="outlined" startIcon={<ArrowDownToLine size={17} />} onClick={exportCurrent} disabled={isPromptOverview && !topData}>
-              {isPromptOverview ? '导出 TOP-Bench' : '导出数据'}
+              {isPromptOverview ? '导出提示词策略' : '导出数据'}
             </Button>
           </div>
         )}
