@@ -1,3 +1,4 @@
+import { DatasetSourceReference } from './DatasetSourceReference';
 import { Alert, Box, Button } from '@mui/material';
 import { ArrowLeft } from 'lucide-react';
 import { Chart } from './Chart';
@@ -26,7 +27,7 @@ export function LanguagePilot({ onBack }: { onBack: () => void }) {
     return zh && en ? [{ id, zh, en }] : [];
   });
   if (!pairs.length) return <>
-    <div className="page-heading"><h1>中英提示词对照</h1><Button onClick={onBack}>返回提示词策略</Button></div>
+    <div className="page-heading"><h1>中英提示词对照<DatasetSourceReference datasetId={languageItem.id} /></h1><Button onClick={onBack}>返回提示词策略</Button></div>
     <Alert severity="info">此工作区尚未导入中英作答数据。</Alert>
   </>;
   const comparable = pairs.filter(({ zh, en }) => zh.status !== 'request_error' && en.status !== 'request_error');
@@ -34,7 +35,7 @@ export function LanguagePilot({ onBack }: { onBack: () => void }) {
   const flips = comparable.filter(pair => pair.zh.correct !== pair.en.correct).length;
 
   return <>
-    <div className="page-heading"><div><h1>中英提示词对照</h1><p>GPT 6.1 Sol · High · 自编组合数学题</p></div>
+    <div className="page-heading"><div><h1>中英提示词对照<DatasetSourceReference datasetId={languageItem.id} /></h1><p>GPT 6.1 Sol · High · 自编组合数学题</p></div>
       <Button startIcon={<ArrowLeft size={17} />} onClick={onBack}>返回提示词策略</Button>
     </div>
     <div className="summary-strip detail-summary" aria-label="中英提示词对照数据摘要">

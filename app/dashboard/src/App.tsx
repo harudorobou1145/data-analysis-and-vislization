@@ -1,3 +1,4 @@
+import { DatasetSourceReference } from './DatasetSourceReference';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import { Alert, Box, Button, Checkbox, Chip, CircularProgress, Collapse, Drawer, Fab, IconButton, InputAdornment, ListItemButton, MenuItem, Select, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField, ToggleButton, ToggleButtonGroup, Tooltip, useScrollTrigger } from '@mui/material';
@@ -245,7 +246,7 @@ export function App() {
         {!isStrategyDataset && !isTaskGuide && !isFindings && !isCollaborative && !isDuel && (
           <div className="page-heading">
             <div>
-              <h1>{dataset?.name ?? '比较总览'}{dataset && !records && <FootnoteReference text="散点仅表示观测关联，不代表因果关系。共同题目取当前有数据条件的已评分题目交集，未出现的条件仍显示缺测；主观分、准则分和成功率不可跨数据集直接比较。" />}</h1>
+              <h1>{dataset?.name ?? '比较总览'}{dataset && <DatasetSourceReference datasetId={dataset.id} text={records ? undefined : "散点仅表示观测关联，不代表因果关系。共同题目取当前有数据条件的已评分题目交集，未出现的条件仍显示缺测；主观分、准则分和成功率不可跨数据集直接比较。"} />}</h1>
               <p>{dataset ? (mode === 'depth' ? 'GPT 6.1 Sol · Low / High / Ultra' : 'GPT 6.1 Sol / GPT 6 Luna / DeepSeek Flash · High') : overviewDescription}</p>
             </div>
             <Button variant="outlined" startIcon={<ArrowDownToLine size={17} />} onClick={exportCurrent} disabled={isPromptOverview && !topData}>

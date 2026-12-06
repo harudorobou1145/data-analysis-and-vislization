@@ -1,3 +1,4 @@
+import { DatasetSourceReference } from './DatasetSourceReference';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import type { EChartsOption } from 'echarts';
@@ -154,7 +155,7 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
   return <div className="tb-page">
     <div className="page-heading">
       <div>
-        <h1>提示词策略与隐私权衡</h1>
+        <h1>提示词策略与隐私权衡<DatasetSourceReference datasetId="topbench3" /></h1>
         <p>TOP-Bench v3 · GPT 6.1 Sol · 固定 High 档</p>
       </div>
       <Button variant="outlined" startIcon={<ArrowDownToLine size={17} />} onClick={() => exportTopRows(data, taskIds)}

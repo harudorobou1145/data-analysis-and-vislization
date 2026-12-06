@@ -1,3 +1,4 @@
+import { DatasetSourceReference } from './DatasetSourceReference';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, ListItemButton, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { ArrowLeft, ArrowUpRight, BarChart3, Grid2X2, Shuffle, Table2 } from 'lucide-react';
@@ -95,7 +96,7 @@ export function CollaborativePage({ mode }: { mode: Mode }) {
     })),
   };
   return <div className="information-page collaborative-page">
-    <div className="page-heading"><div><h1>协作实验<FootnoteReference text="来源：collaborative10 批次评分报告。只展示场景标识与评测判定。" /></h1><p>{mode === 'depth' ? '思考深度 · 固定 GPT 6.1 Sol' : '不同模型 · 固定 High 档'} ｜ collaborative10 · Seed 0</p></div></div>
+    <div className="page-heading"><div><h1>协作实验<DatasetSourceReference datasetId="collaborative" /></h1><p>{mode === 'depth' ? '思考深度 · 固定 GPT 6.1 Sol' : '不同模型 · 固定 High 档'} ｜ collaborative10 · Seed 0</p></div></div>
     <div data-chart-section="collaborative-context" tabIndex={-1}>
       <ContextSection title="实验内容说明">
         <p>在 collaborative10 的 10 个场景中，先通过独做评测检查模型的任务能力，再比较正常协作与受扰协作条件下的通过情况，观察干扰带来的表现变化。</p>

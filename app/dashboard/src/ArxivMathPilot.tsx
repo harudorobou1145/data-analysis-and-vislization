@@ -1,3 +1,4 @@
+import { DatasetSourceReference } from './DatasetSourceReference';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Chip, IconButton, Tooltip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, Clock3, Languages, Layers3 } from 'lucide-react';
@@ -298,7 +299,7 @@ function LanguageRecords({ result }: { result: PilotResults }) {
 export function ArxivMathPilot({ records, onBack }: { records: boolean; onBack: () => void }) {
   return result?.cases.length ? <ArxivMathResults result={result} records={records} onBack={onBack} /> : <>
     <div className="page-heading">
-      <h1>语言对照</h1>
+      <h1>语言对照<DatasetSourceReference datasetId={arxivMathItem.id} /></h1>
       <Button startIcon={<ArrowLeft size={17} />} onClick={onBack}>返回提示词策略</Button>
     </div>
     <Alert severity="info">此工作区尚未导入三语作答数据。</Alert>
@@ -326,7 +327,7 @@ function ArxivMathResults({ result, records, onBack }: { result: PilotResults; r
   }, [records]);
 
   return <div className="language-page">
-    <div className="page-heading"><div><h1>{records ? '语言对照 · 数据详情' : '语言对照'}</h1><p>ArXivMath 2026 年 9 月版 · GPT 6.1 Sol · High</p></div></div>
+    <div className="page-heading"><div><h1>{records ? '语言对照 · 数据详情' : '语言对照'}<DatasetSourceReference datasetId={arxivMathItem.id} /></h1><p>ArXivMath 2026 年 9 月版 · GPT 6.1 Sol · High</p></div></div>
     {!records && <ContextSection title="实验内容说明">
       <p>在同一批数学推理题上，用中文、日语和英文分别独立作答，比较正确率、请求耗时和 Token 消耗。</p>
       <p>正确率使用三语均已判分的共同题目；资源中位数使用三语对应指标均有效的题目。缺测留空，逐题判分与记录可在数据详情中核查。</p>

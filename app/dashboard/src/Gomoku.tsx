@@ -1,3 +1,4 @@
+import { DatasetSourceReference } from './DatasetSourceReference';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Button, IconButton, MenuItem, Select, Slider, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip } from '@mui/material';
 import { ArrowLeft, ArrowRight, Grid2X2, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
@@ -83,7 +84,7 @@ function verdict(game: Game) {
 export function ModelDuel({ mode, onBack }: { mode: Mode; onBack: () => void }) {
   const results = resultsByMode[mode];
   return results.games.length ? <GomokuReplay results={results} mode={mode} onBack={onBack} /> : <>
-    <div className="page-heading"><h1>五子棋对战</h1><Button onClick={onBack}>比较总览</Button></div>
+    <div className="page-heading"><h1>五子棋对战<DatasetSourceReference datasetId={mode === 'depth' ? effortDuelItem.id : duelItem.id} /></h1><Button onClick={onBack}>比较总览</Button></div>
     <Alert severity="info">此工作区尚未导入五子棋棋谱。</Alert>
   </>;
 }
@@ -119,7 +120,7 @@ function GomokuReplay({ results, mode, onBack }: { results: ReplayResults; mode:
   }
 
   return <div className="gomoku-page">
-    <div className="page-heading"><div><h1>五子棋对战</h1><p>{size}×{size} 棋盘 · {
+    <div className="page-heading"><div><h1>五子棋对战<DatasetSourceReference datasetId={mode === 'depth' ? effortDuelItem.id : duelItem.id} /></h1><p>{size}×{size} 棋盘 · {
       isDepth ? 'GPT 6.1 Sol · Low、High、Ultra' : '三模型两两交换先手 · High'
     }</p></div></div>
     <ContextSection title="实验内容说明">

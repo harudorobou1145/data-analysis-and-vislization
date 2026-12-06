@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-type Note = { id: string; text: string; reference: HTMLButtonElement };
+export type FootnoteLink = { label: string; href: string };
+type Note = { id: string; text: string; links?: readonly FootnoteLink[]; reference: HTMLButtonElement };
 type NotesContext = {
   notes: Note[];
   register: (note: Note) => void;
@@ -19,7 +20,7 @@ export function PageFootnotes({ children }: { children: ReactNode }) {
   const register = useCallback((note: Note) => {
     setNotes(previous => {
       const existing = previous.find(item => item.id === note.id);
-      if (existing?.text === note.text && existing.reference === note.reference) return previous;
+      if (existing?.text === note.text && existing.reference === note.reference && existing.links === note.links) return previous;
       return [...previous.filter(item => item.id !== note.id), note].sort((a, b) =>
         a.reference.compareDocumentPosition(b.reference) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1,
       );
@@ -35,22 +36,25 @@ export function PageFootnotes({ children }: { children: ReactNode }) {
       <h2 id={listId}>注释</h2>
       <ol>{notes.map((note, index) => <li key={note.id} id={`note-${note.id}`} tabIndex={-1}>
         <span>{note.text}</span>{' '}
+        {!!note.links?.length && <span className="footnote-links">来源链接：{note.links.map((link, linkIndex) => <Fragment key={link.href}>
+          {linkIndex > 0 && '、'}<a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`${link.label}（在新标签页打开）`}>{link.label}</a>
+        </Fragment>)}。{' '}</span>}
         <button type="button" className="footnote-back" aria-label={`返回注释 ${index + 1} 的标题`} onClick={() => focusAndScroll(note.reference)}>返回标题</button>
       </li>)}</ol>
     </section>}
   </Context.Provider>;
 }
 
-export function FootnoteReference({ text, enabled = true }: { text: string; enabled?: boolean }) {
+export function FootnoteReference({ text, links, enabled = true }: { text: string; links?: readonly FootnoteLink[]; enabled?: boolean }) {
   const context = useContext(Context);
   const id = useId();
   const reference = useRef<HTMLButtonElement>(null);
   const register = context?.register;
   const unregister = context?.unregister;
   useEffect(() => {
-    if (enabled && reference.current) register?.({ id, text, reference: reference.current });
+    if (enabled && reference.current) register?.({ id, text, links, reference: reference.current });
     else unregister?.(id);
-  }, [id, text, enabled, register, unregister]);
+  }, [id, text, links, enabled, register, unregister]);
   useEffect(() => () => unregister?.(id), [id, unregister]);
   if (!enabled || !context) return null;
   const index = context.notes.findIndex(note => note.id === id);
