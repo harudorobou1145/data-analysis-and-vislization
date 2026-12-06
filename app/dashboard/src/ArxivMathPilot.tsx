@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronRight, Clock3, Layers3 } from 'lucide-r
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
 import { format, median } from './data';
+import publishedResults from '../../../data/processed/arxivmath/gpt-6.1-sol/results.json';
 
 export const arxivMathItem = { id: 'arxivmath-trilingual', name: '语言对照' };
 
@@ -19,23 +20,27 @@ type Language = typeof languages[number]['key'];
 type TokenMetric = typeof tokenOptions[number][0];
 type Metric = 'seconds' | TokenMetric;
 type Response = {
-  answer: string | null;
+  answer?: string | null;
+  answered?: boolean;
   correct: boolean | null;
   seconds: number | null;
   input_tokens?: number | null;
   output_tokens?: number | null;
   request_id?: string;
-  note: string;
+  note?: string;
 };
 type Task = {
   id: number;
   source: string;
-  reference: string;
-  prompts: Record<Language, string>;
+  reference?: string;
+  prompts?: Record<Language, string>;
   responses: Record<Language, Response>;
 };
 type PilotResults = { answer_count: number; planned_count: number; cases: Task[] };
-const result = import.meta.glob<PilotResults>('./arxivmath-trilingual-results.json', { eager: true, import: 'default' })['./arxivmath-trilingual-results.json'];
+const localResult = import.meta.env.DEV
+  ? import.meta.glob<PilotResults>('./arxivmath-trilingual-results.json', { eager: true, import: 'default' })['./arxivmath-trilingual-results.json']
+  : undefined;
+const result: PilotResults = localResult?.cases.length ? localResult : publishedResults;
 
 const overviewHref = `#${new URLSearchParams({ mode: 'prompts', dataset: arxivMathItem.id })}`;
 const recordsHref = `${overviewHref}&view=records`;
@@ -55,9 +60,9 @@ function metricLabel(value: number | null, metric: Metric) {
   return metric === 'seconds' ? `${format(value, 1)} 秒` : `${format(value, 0)} Token`;
 }
 
-function verdict({ correct, answer }: Response) {
+function verdict({ correct, answer, answered }: Response) {
   if (correct !== null) return correct ? '正确' : '错误';
-  return answer === null ? '缺测' : '待判分';
+  return (answered ?? (answer != null)) ? '待判分' : '缺测';
 }
 
 function ResourceChart({ cases, metric, title }: { cases: Task[]; metric: Metric; title: string }) {
@@ -198,7 +203,7 @@ function LanguageRecords({ result }: { result: PilotResults }) {
   return <>
     <section className="panel chart-panel" aria-labelledby="language-records-title">
       <div className="panel-heading">
-        <div><h2 id="language-records-title">逐题判分</h2><p>点击题号查看原题、作答与 Token 明细。</p></div>
+        <div><h2 id="language-records-title">逐题判分</h2><p>点击题号查看来源、判分、耗时与 Token 明细。</p></div>
       </div>
       <TableContainer sx={{ px: 'var(--chart-inline-inset)', pb: 2 }}>
         <Table size="small" aria-label="按题比较中日英作答" sx={{ '& th, & td': { px: { xs: 0.5, sm: 2 } } }}>
@@ -232,14 +237,14 @@ function LanguageRecords({ result }: { result: PilotResults }) {
         </ToggleButtonGroup>
       </div>
       <Box sx={{ px: 'var(--chart-inline-inset)', pb: 2.5 }}>
-        <Box lang={language} sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.65, mb: 2 }}>{selected.prompts[language]}</Box>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2,minmax(0,1fr))' }, gap: 1.5 }}>
+        {selected.prompts && <Box lang={language} sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.65, mb: 2 }}>{selected.prompts[language]}</Box>}
+        {selected.reference && <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2,minmax(0,1fr))' }, gap: 1.5 }}>
           {([['模型作答', row.answer ?? '缺测'], ['题库参考答案', selected.reference]] as const).map(([label, answer]) =>
             <Box key={label} sx={{ bgcolor: '#f3f6fa', p: 1.5, borderRadius: 1 }}>
               <strong>{label}</strong><Box sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{answer}</Box>
             </Box>
           )}
-        </Box>
+        </Box>}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 2 }}>
           <Chip size="small" label={verdict(row)} />
           <Chip size="small" label={`耗时 ${metricLabel(row.seconds, 'seconds')}`} />

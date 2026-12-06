@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { scenarioConditions, scenarioConditionState, commonScenarioIds, summarizeScenarioOutcomes } from '../src/collaborative-data.ts';
 
-const results = JSON.parse(readFileSync(new URL('../src/collaborative-results.json', import.meta.url), 'utf8'));
+const results = JSON.parse(readFileSync(new URL('../../../data/processed/collaborative/mixed-models/results.json', import.meta.url), 'utf8'));
 
 test('OncoPrint preserves all three outcomes for every scenario in all configurations', () => {
   for (const scenarios of Object.values(results)) {

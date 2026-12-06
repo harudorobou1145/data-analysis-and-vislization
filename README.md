@@ -97,4 +97,14 @@ npm run preview
 
 ## 语言对照与五子棋
 
-语言对照与五子棋回放页面支持加载本地结果。把 `language-duel-results.json`、`arxivmath-trilingual-results.json` 和 `gomoku-results.json` 放在 `app/dashboard/src/` 下即可构建对应页面。任务说明页从 `app/dashboard/public/` 读取 `data-workflow.mp4` 和同名封面 `data-workflow-poster.webp`。
+新增实验结果与正式实验同样归档于 `data/processed/`。克隆仓库后可以直接构建三语对照、旧版中英对照、五子棋与协作页面。
+
+| 数据集 | 结果路径 | 数据内容 |
+| --- | --- | --- |
+| ArXivMath | `arxivmath/gpt-6.1-sol/results.json` | 10 道题，三语逐题判分、耗时、Token 用量及论文编号，28 次实际作答 |
+| 自编中英数学题 | `bilingual-math/gpt-6.1-sol/results.json` | 6 道题，两种语言的答案判定和开销 |
+| 五子棋 | `gomoku/matchups/results.json` | 3 个模型两两换手的 6 局，包含逐步落子、耗时和 Token |
+| 四子棋试跑 | `connect-four/matchups/results.json` | 早期试跑棋谱 |
+| 协作 | `collaborative/mixed-models/results.json` | 5 种配置在同一批 10 个场景下的二元判定及门槛状态 |
+
+从 `app/dashboard/` 运行 `node scripts/import-pilot-results.mjs "<本地结果目录>"` 可重新提取前四项公开指标。脚本读取原始前端展示 JSON，保留评分、耗时、Token 和棋谱，省略模型回复全文、完整提示词与供应商请求号。语言页面的开发模式仍可从 `app/dashboard/src/` 读取已忽略的本地全文 JSON，生产构建使用仓库指标。任务说明页从 `app/dashboard/public/` 读取本地流程视频及封面。

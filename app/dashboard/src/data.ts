@@ -60,6 +60,43 @@ export function matchingTasks(rows: Row[], mode: Mode, groups: Group[]) {
   }
   return rows.filter(row => present.every(group => tasks.get(row.task)?.has(group.key)));
 }
+export type ComparisonMetric = 'score' | 'seconds' | 'total';
+
+export function pairedMetrics(rows: Row[], mode: Mode, groups: Group[], metrics: readonly ComparisonMetric[]) {
+  const samples = new Map<string, Map<string, Row[]>>();
+  for (const row of rows) {
+    if (!metrics.every(metric => row[metric] !== null && Number.isFinite(row[metric]))) continue;
+    const key = groupKey(row, mode);
+    if (!samples.has(key)) samples.set(key, new Map());
+    const tasks = samples.get(key)!;
+    if (!tasks.has(row.task)) tasks.set(row.task, []);
+    tasks.get(row.task)!.push(row);
+  }
+  const observed = groups.filter(group => samples.has(group.key));
+  const first = samples.get(observed[0]?.key);
+  const tasks = first ? [...first.keys()].filter(task => observed.every(group => samples.get(group.key)!.has(task))) : [];
+  return {
+    taskCount: tasks.length,
+    conditions: observed.map(group => {
+      const readings = samples.get(group.key)!;
+      const perTask = (metric: ComparisonMetric) => tasks.map(task => mean(readings.get(task)!.map(row => row[metric])));
+      return {
+        group,
+        score: metrics.includes('score') ? mean(perTask('score')) : null,
+        seconds: metrics.includes('seconds') ? median(perTask('seconds')) : null,
+        total: metrics.includes('total') ? median(perTask('total')) : null,
+      };
+    }),
+  };
+}
+
+export function efficiencyFrontier<T extends { cost: number; score: number }>(points: T[]) {
+  return points.filter(point => !points.some(candidate =>
+    candidate.cost <= point.cost && candidate.score >= point.score
+    && (candidate.cost < point.cost || candidate.score > point.score),
+  )).sort((left, right) => left.cost - right.cost);
+}
+
 export function downloadRows(rows: Row[], name: string) {
   const keys: (keyof Row)[] = ['dataset', 'model', 'effort', 'rawEffort', 'task', 'type', 'phase', 'score', 'seconds', 'input', 'output', 'reasoning', 'total', 'timestamp', 'status', 'id'];
   const diagnostics = ['environmentSteps', 'invalidActions', 'repeatedActions', 'baseStatus', 'plusStatus'] as const;

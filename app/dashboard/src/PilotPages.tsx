@@ -2,17 +2,20 @@ import { Alert, Box, Button, Chip } from '@mui/material';
 import { ArrowLeft } from 'lucide-react';
 import { Chart } from './Chart';
 import { median } from './data';
+import publishedRows from '../../../data/processed/bilingual-math/gpt-6.1-sol/results.json';
 
 export const languageItem = { id: 'language-prompts', name: '中英提示词对照' };
 
 const languages = [['zh', '中文'], ['en', '英文']] as const;
 const seconds = (value: number | null | undefined) => value == null ? '未记录' : `${value.toFixed(1)} 秒`;
 type LanguageRow = {
-  id: string; language: string; category: string; prompt: string; expected: number;
+  id: string; language: string; category: string; prompt?: string; expected: number;
   prediction: number | null; correct: boolean; status: string; seconds: number | null; inputTokens: number | null;
 };
-const results = import.meta.glob<{ language: LanguageRow[] }>('./language-duel-results.json', { eager: true, import: 'default' });
-const languageRows = results['./language-duel-results.json']?.language ?? [];
+const localResults = import.meta.env.DEV
+  ? import.meta.glob<{ language: LanguageRow[] }>('./language-duel-results.json', { eager: true, import: 'default' })['./language-duel-results.json']
+  : undefined;
+const languageRows: LanguageRow[] = localResults?.language ?? publishedRows;
 const verdictLabel = (row: LanguageRow) => row.status === 'request_error' ? '缺测' : row.correct ? '✓' : '✗';
 
 export function LanguagePilot({ onBack }: { onBack: () => void }) {
@@ -52,7 +55,7 @@ export function LanguagePilot({ onBack }: { onBack: () => void }) {
       </Box>
     </section>
     <section className="panel">
-      <div className="panel-heading"><div><h3>逐题对照</h3><p>展开可查看实际提示、标准答案与作答耗时。</p></div></div>
+      <div className="panel-heading"><div><h3>逐题对照</h3><p>展开可查看答案与作答耗时。</p></div></div>
       {pairs.map(({ id, zh, en }) => <Box component="details" key={id} sx={{ py: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
         <Box component="summary" sx={{ cursor: 'pointer', fontWeight: 600 }}>
           {id} · {zh.category}　 中文 {verdictLabel(zh)}　英文 {verdictLabel(en)}
@@ -62,7 +65,7 @@ export function LanguagePilot({ onBack }: { onBack: () => void }) {
             const row = key === 'zh' ? zh : en;
             return <Box key={key} sx={{ bgcolor: 'action.hover', p: 2, borderRadius: 1.5 }}>
               <strong>{label}</strong>
-              <Box component="p" sx={{ whiteSpace: 'pre-wrap', my: 1, overflowWrap: 'anywhere' }}>{row.prompt}</Box>
+              {row.prompt && <Box component="p" sx={{ whiteSpace: 'pre-wrap', my: 1, overflowWrap: 'anywhere' }}>{row.prompt}</Box>}
               <Box sx={{ color: 'text.secondary' }}>
                 作答 {row.prediction ?? '未识别'} · 标准答案 {row.expected} · {seconds(row.seconds)}
                 {row.inputTokens == null ? null : ` · 输入 ${row.inputTokens} Token`}

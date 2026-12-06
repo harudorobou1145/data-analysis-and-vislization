@@ -5,7 +5,7 @@ import { Chart } from './Chart';
 import { ChartLegend, followChartCard } from './DetailCharts';
 import { collaborativeConfigKeys, collaborativeConfigLabel, commonScenarioIds } from './collaborative-data';
 import type { Mode } from './data';
-import results from './collaborative-results.json';
+import results from '../../../data/processed/collaborative/mixed-models/results.json';
 
 export function CollaborativeOverview({ mode }: { mode: Mode }) {
   const configs = collaborativeConfigKeys[mode];

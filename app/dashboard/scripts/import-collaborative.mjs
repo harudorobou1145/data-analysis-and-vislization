@@ -31,5 +31,5 @@ for (const rows of Object.values(groups)) {
   if (!reference.length || rows.length !== reference.length || reference.some(row => !rows.some(other => other.id === row.id && other.dimension === row.dimension))) throw new Error('Configuration scenario sets do not match');
 }
 
-await writeFile(new URL('../src/collaborative-results.json', import.meta.url), `${JSON.stringify(groups, null, 2)}\n`, 'utf8');
+await writeFile(new URL('../../../data/processed/collaborative/mixed-models/results.json', import.meta.url), `${JSON.stringify(groups, null, 2)}\n`, 'utf8');
 console.table(configurations.map(key => ({ configuration: key, scenarios: groups[key].length, eligible: groups[key].filter(row => row.eligible && row.control !== null && row.test !== null).length })));

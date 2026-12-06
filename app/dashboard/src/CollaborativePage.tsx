@@ -9,7 +9,7 @@ import { ScenarioOncoPrint } from './ScenarioOncoPrint';
 import { collaborativeConfigKeys, collaborativeConfigLabel as configLabel, commonScenarioIds, pairedScenario as paired } from './collaborative-data';
 import type { CollaborativeConfig as Config, Outcome, Scenario } from './collaborative-data';
 import type { Mode } from './data';
-import results from './collaborative-results.json';
+import results from '../../../data/processed/collaborative/mixed-models/results.json';
 
 type View = 'overview' | 'compare' | 'flows' | 'matrix';
 const chartViews = [

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupsFor, inMode, matchingTasks, mean, median, overviewStats, taskMean } from '../src/data.ts';
+import { efficiencyFrontier, groupsFor, inMode, matchingTasks, mean, median, overviewStats, pairedMetrics, taskMean } from '../src/data.ts';
 
 test('task averaging does not overweight repeats or replace missing values', () => {
   assert.equal(taskMean([{ task: 'A', score: 10 }, { task: 'A', score: 10 }, { task: 'B', score: 0 }]), 5);
@@ -17,6 +17,34 @@ test('common tasks intersect valid scores of observed conditions', () => {
     { task: 'B', effort: 'high', score: null },
   ];
   assert.deepEqual(matchingTasks(rows, 'depth', groupsFor('depth')).map(row => row.task), ['A', 'A']);
+});
+
+test('paired metrics compare the same tasks and requests and give repeats equal task weight', () => {
+  const rows = [
+    { task: 'A', effort: 'low', score: 10, seconds: 0 },
+    { task: 'A', effort: 'low', score: 10, seconds: 4 },
+    { task: 'A', effort: 'low', score: 0, seconds: null },
+    { task: 'B', effort: 'low', score: 0, seconds: 8 },
+    { task: 'A', effort: 'high', score: 7, seconds: 14 },
+    { task: 'B', effort: 'high', score: 8, seconds: 18 },
+    { task: 'C', effort: 'high', score: 8, seconds: 100 },
+    { task: 'B', effort: 'ultra', score: 8, seconds: null },
+  ];
+  const { taskCount, conditions } = pairedMetrics(rows, 'depth', groupsFor('depth'), ['score', 'seconds']);
+  assert.equal(taskCount, 2);
+  assert.deepEqual(conditions.map(({ group, score, seconds }) => [group.key, score, seconds]), [
+    ['low', 5, 5], ['high', 7.5, 16],
+  ]);
+});
+
+test('efficiency frontier keeps exact ties and removes points that cost more for the same score', () => {
+  const points = [
+    { id: '1', cost: 5, score: 8 },
+    { id: '2', cost: 8, score: 8 },
+    { id: '3', cost: 9, score: 10 },
+    { id: '4', cost: 5, score: 8 },
+  ];
+  assert.deepEqual(efficiencyFrontier(points).map(point => point.id), ['1', '4', '3']);
 });
 
 test('selection preserves exact model names and max is not ultra', () => {

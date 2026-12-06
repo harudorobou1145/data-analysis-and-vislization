@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Button, Chip, MenuItem, Slider, TextField } from '@mui/material';
 import { ArrowLeft, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
+import replayResults from '../../../data/processed/gomoku/matchups/results.json';
 
 export const duelItem = { id: 'model-duel', name: '五子棋对战' };
 
@@ -11,12 +12,12 @@ const names: Record<string, string> = {
 };
 const sides = ['X', 'O'] as const;
 type Side = (typeof sides)[number];
-type Move = { side: Side; row: number; col: number; requestId: string; seconds: number | null };
+type Move = { side: Side; row: number; col: number; seconds: number | null };
 type Game = { id: number; models: Record<Side, string>; turns: Move[]; line: number[][]; winner: Side | null;
   status: 'queued' | 'playing' | 'win' | 'draw' | 'forfeit' | 'paused';
   issue: { side: Side; reason: string } | null };
 type ReplayResults = { games: Game[]; boardSize: number; models: string[] };
-const results = import.meta.glob<ReplayResults>('./gomoku-results.json', { eager: true, import: 'default' })['./gomoku-results.json'];
+const results = replayResults as ReplayResults;
 const column = (index: number) => String.fromCharCode(65 + index);
 const coord = (move: Move) => column(move.col) + (move.row + 1);
 const sideName = { X: '黑方', O: '白方' };
@@ -106,7 +107,7 @@ function GomokuReplay({ results, onBack }: { results: ReplayResults; onBack: () 
               })}
               {stones.map((stone, index) => {
                 const wins = line.some(([row, col]) => row === stone.row && col === stone.col);
-                return <Box key={stone.requestId} sx={{
+                return <Box key={coord(stone)} sx={{
                   position: 'absolute', left: `${stone.col * 100 / (size - 1)}%`, top: `${stone.row * 100 / (size - 1)}%`,
                   transform: 'translate(-50%, -50%)', width: '6%', aspectRatio: '1', borderRadius: '50%',
                   display: 'grid', placeItems: 'center', background: stone.side === 'X' ? 'radial-gradient(at 32% 25%,#5b5c64,#17181d 67%)' : 'radial-gradient(at 32% 25%,#fff,#e5dfd5 72%)',
@@ -131,7 +132,7 @@ function GomokuReplay({ results, onBack }: { results: ReplayResults; onBack: () 
             <Button size="small" startIcon={<SkipForward size={15} />} disabled={step === length} onClick={() => jump(step + 1)}>下一步</Button>
           </Box>
           <Box component="ol" sx={{ listStyle: 'none', p: 0, mt: 2, maxHeight: 350, overflowY: 'auto' }}>
-            {game.turns.map((turn, index) => <li key={turn.requestId}>
+            {game.turns.map((turn, index) => <li key={index}>
               <Button fullWidth size="small" aria-pressed={step === index + 1} variant={step === index + 1 ? 'outlined' : 'text'}
                 onClick={() => jump(index + 1)} sx={{ justifyContent: 'space-between' }}>
                 <span>{index + 1}. {sideName[turn.side]} · {coord(turn)}</span><span>{duration(turn.seconds)}</span>

@@ -2,16 +2,17 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import type { EChartsOption, TooltipComponentOption } from 'echarts';
 import { Box, Button, Dialog, DialogContent, DialogTitle, IconButton, ListItemButton, MenuItem, Pagination, Select, Table, TableBody, TableCell, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { ArrowLeft, ArrowUpRight, BarChart3, Clock3, Grid2X2, Hash, LineChart, Workflow, X, ZoomIn } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BarChart3, Clock3, Grid2X2, Hash, LineChart, ScatterChart, Workflow, X, ZoomIn } from 'lucide-react';
 import { Chart } from './Chart';
 import { ChartTaskSelect } from './ChartTaskSelect';
+import { CostQualityChart } from './ExperimentComparison';
 import { ResourceWaterfall } from './TimeWaterfall';
 import { format, groupKey, mean, taskMean } from './data';
 import type { Dataset, Group, Mode, Row } from './data';
 
 export type TokenMetric = 'total' | 'output' | 'reasoning';
 type ResourceAxis = 'seconds' | TokenMetric;
-type ChartId = 'score' | 'requests' | 'time' | 'token' | 'behavior';
+type ChartId = 'score' | 'requests' | 'cost-quality' | 'time' | 'token' | 'behavior';
 
 const tokenLabels: Record<TokenMetric, string> = {
   reasoning: '推理 Token',
@@ -275,13 +276,16 @@ export function scoreOption(rows: Row[], dataset: Dataset, mode: Mode, groups: G
     ...chartBase,
     tooltip: { ...chartBase.tooltip, valueFormatter: value => typeof value === 'number' ? format(value, 3) : '—' },
     xAxis: { type: 'category', data: groups.map(group => group.label), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { interval: 0, fontSize: 11 } },
-    yAxis: { type: 'value', min: 0, max: dataset.max, splitLine: { lineStyle: { color: '#F0F2F5', type: 'dashed' } } },
+    yAxis: { type: 'value', min: 0, max: dataset.max, splitNumber: 4,
+      axisLabel: { formatter: dataset.max === 100 ? '{value}%' : '{value}' },
+      splitLine: { lineStyle: { color: '#dfe7f1', type: 'dashed' } } },
     series: [{
-      type: 'bar', barWidth: 34, data: groups.map(group => ({
+      type: 'bar', barMaxWidth: 40, data: groups.map(group => ({
         value: taskMean(rows.filter(row => groupKey(row, mode) === group.key)),
         itemStyle: { color: group.color, borderRadius: [5, 5, 0, 0] },
       })),
-      label: { show: true, position: 'top', color: '#1C252E', formatter: parameters => parameters.value == null ? '' : format(Number(parameters.value)) },
+      label: { show: true, position: 'top', color: '#18263a', fontWeight: 650,
+        formatter: parameters => parameters.value == null ? '' : format(Number(parameters.value)) + (dataset.max === 100 ? '%' : '') },
     }],
   };
 }
@@ -638,6 +642,12 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
       analysis: observations => scoreAnalysis(observations, dataset, mode, activeGroups),
     },
     {
+      id: 'cost-quality', title: '成本与评分', icon: ScatterChart,
+      subtitle: '每个点代表一个条件 · 同题比较评分与耗时或总 Token',
+      includes: row => scored(row) && (row.seconds !== null || row.total !== null),
+      analysis: () => '同一题同条件的重复作答先取均值，再对共同题目计算平均分和成本中位数。虚线连接效率前沿上的条件：在当前比较中，找不到另一个成本更低且评分不降，或评分更高且成本不升的条件。',
+    },
+    {
       id: 'requests', title: '逐请求评分', icon: LineChart, legendShape: 'line',
       subtitle: '各条件内按任务编号和运行编号排序',
       includes: scored,
@@ -742,6 +752,7 @@ export function DetailCharts({ dataset, mode, groups, rows, hidden, token, onTok
                   }))} />
                 )}
                 {observations.length === 0 ? <p className="chart-empty">当前筛选条件下没有可绘制的记录。</p>
+                  : chart.id === 'cost-quality' ? <CostQualityChart rows={observations} dataset={dataset} mode={mode} groups={activeGroups} preview={overview} />
                   : chart.id === 'behavior' ? <>
                     <ChartLegend title="环境步数分布" shape="bar" items={stepOutcomes} />
                     <Chart option={stepDistribution(observations, mode, activeGroups)} label="成功与未成功的环境步数分布" height={overview ? 192 : 270} />
