@@ -101,7 +101,7 @@ export function TaskGuide() {
 
     <section className="glass-band" aria-labelledby="guide-purpose" data-chart-section="guide-purpose" tabIndex={-1}>
       <h2 id="guide-purpose">实验目的</h2>
-      <p>我们希望了解：在不同类型的 AI 任务中，增加推理投入、改变模型、调整提示或引入协作，是否能改善回答质量与任务完成度，以及这些变化伴随怎样的耗时、Token 消耗和可靠性风险。</p>
+      <p>Cognivis（AI 认知与行为可视分析系统）用于分析 AI 的任务表现、推理效率和交互行为。我们希望了解：在不同类型的 AI 任务中，增加推理投入、改变模型、调整提示或引入协作，是否能改善回答质量与任务完成度，以及这些变化伴随怎样的耗时、Token 消耗和可靠性风险。</p>
       <p>通过同题对照，把「表现是否提升」「为此投入多少资源」「在哪些条件下仍会失败」放在一起分析，为选择模型、推理档位和提示策略提供依据。结论限定于实际采集的题目、运行配置与评测规则。</p>
     </section>
 
