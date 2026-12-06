@@ -153,7 +153,6 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
   return <div className="tb-page">
     <div className="page-heading">
       <div>
-        <div className="eyebrow">EXPERIMENT ANALYTICS</div>
         <h1>提示词策略与隐私权衡</h1>
         <p>TOP-Bench v3 · GPT 6.1 Sol · 固定 High 档</p>
       </div>

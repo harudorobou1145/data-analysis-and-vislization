@@ -87,7 +87,7 @@ export default function VideoMmePage({ chartId, records, onBack }: { chartId?: s
   const reset = () => { setBatch('all'); setCategory('all'); setSelectedId(''); setToken('input'); };
 
   return <div className="video-mme-page">
-    <div className="page-heading video-mme-heading"><div><div className="eyebrow">EXPERIMENT ANALYTICS</div><h1>{title}</h1><p>{modelNames[data.model] ?? data.model} · {data.effort === 'high' ? 'High' : data.effort} · 字幕、帧与策略提示</p></div></div>
+    <div className="page-heading video-mme-heading"><div><h1>{title}</h1><p>{modelNames[data.model] ?? data.model} · {data.effort === 'high' ? 'High' : data.effort} · 字幕、帧与策略提示</p></div></div>
     {!records && <ContextSection title="实验内容说明">
       <p>在同一批视频问答题上比较四种条件：A 仅字幕，B 字幕＋策略，C 字幕＋采样帧，D 字幕＋采样帧＋策略，观察正确率、请求耗时和 Token 消耗的变化。</p>
       <p>四组使用相同字幕。策略提示要求先定位证据，核对事件顺序、人物、物体及含糊细节，再对照选项，只输出答案字母。加帧变化分别按 A → C、B → D 同题作差，缺测配对不计入均值。</p>

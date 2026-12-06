@@ -5,6 +5,8 @@ import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, BrainCircuit
 import { Chart } from './Chart';
 import { ContextSection } from './ContextSection';
 import { ComparisonMatrix } from './ExperimentComparison';
+import { humanChartId } from './humaneval-data';
+import { HumanEvalAnalysis } from './HumanEvalAnalysis';
 import { DetailCharts, PageSections, scoreOption } from './DetailCharts';
 import type { TokenMetric } from './DetailCharts';
 import { downloadRows, format, groupKey, groupsFor, inMode, matchingTasks, mean, median, modelNames, overviewStats, taskMean } from './data';
@@ -51,7 +53,7 @@ function AppState() {
   const hash = new URLSearchParams(location.hash.slice(1));
   const dataset = hash.get('dataset') ?? 'overview';
   const requestedChart = hash.get('chart');
-  const chart = dataset === 'humanevalplus' && requestedChart === 'test-results' ? undefined : requestedChart ?? undefined;
+  const chart = dataset === 'humanevalplus' ? humanChartId(requestedChart) : requestedChart ?? undefined;
   const records = hash.get('view') === 'records';
   const direction: ComparisonDirection = dataset === duelItem.id ? 'models'
     : dataset === effortDuelItem.id ? 'depth'
@@ -284,7 +286,7 @@ export function App() {
           {!isPromptOverview && <div data-chart-section="overview-matrix" tabIndex={-1}>
             <ComparisonMatrix datasets={formalDatasets} rows={modeRows} mode={mode} groups={groups} />
           </div>}
-          <div className="section-toolbar" data-chart-section="overview-results" tabIndex={-1}><div><h2>数据集表现</h2><p>{isPromptOverview ? '同题配对 · 隐私保护、视频问答和语言对照' : '独立评分尺度 · 同题重复先取均值'}</p></div><div className="toolbar-controls"><TextField size="small" placeholder="查找数据集" aria-label="查找数据集" value={search} onChange={event => setSearch(event.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} /></InputAdornment> } }} /></div></div>
+          <div className="section-toolbar" data-chart-section="overview-results" tabIndex={-1}><div><h2>数据集表现</h2><p>{isPromptOverview ? '同题配对' : '独立评分尺度 · 同题重复先取均值'}</p></div><div className="toolbar-controls"><TextField size="small" placeholder="查找数据集" aria-label="查找数据集" value={search} onChange={event => setSearch(event.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} /></InputAdornment> } }} /></div></div>
           {isPromptOverview ? <div className="prompt-overview-layout"><div className={`prompt-overview-grid${promptPreviewCount > 1 ? '' : ' single-preview'}`}>
             {showVideoMme && <VideoMmeOverview />}
             {showTopBench && (topError ? <Alert severity="error">TOP-Bench 数据加载失败：{topError}</Alert> : !topData ? <Box sx={{ py: 8, textAlign: 'center' }}><CircularProgress /></Box> : <PromptOverview data={topData} onOpen={() => openStrategy('topbench3')} />)}
@@ -369,7 +371,7 @@ function Detail({ dataset, data, mode, groups, chartId, records, onBack }: { dat
         </Tooltip>
       </div>
     </div>
-    <Alert severity={dataset.kind === '预实验' || missing.length ? 'warning' : 'info'} icon={<FlaskConical size={20} />} sx={{ mb: 3 }}>{dataset.note}{missing.length > 0 && ` 当前方向缺测：${missing.map(group => group.label).join('、')}。`}</Alert>
+    {missing.length > 0 && <Alert severity="warning" sx={{ mb: 3 }}>当前方向缺测：{missing.map(group => group.label).join('、')}。</Alert>}
     <div className="summary-strip detail-summary"><div><span>有效评分 / 请求</span><strong>{valid.length}<small>/ {rows.length}</small></strong></div><div><span>共同题目 / 题目总数</span><strong>{new Set(pairedRows.map(row => row.task)).size}<small>/ {new Set(typed.map(row => row.task)).size}</small></strong></div><div><span>响应耗时中位数</span><strong>{format(median(rows.map(row => row.seconds)), 1)}<small>秒</small></strong></div><div><span>平均总 Token</span><strong>{format(mean(rows.map(row => row.total)), 0)}<small>tokens</small></strong></div></div>
     <div className="chart-condition-filter" role="group" aria-labelledby="chart-filter-title">
       <span id="chart-filter-title" className="chart-filter-label">{mode === 'models' ? '模型筛选' : '深度筛选'}</span>
@@ -381,8 +383,8 @@ function Detail({ dataset, data, mode, groups, chartId, records, onBack }: { dat
       ))}
     </div>
     {!rows.length && <Alert severity="info" sx={{ mb: 2 }}>当前筛选没有可比较记录。可调整任务类型或实验条件。</Alert>}
-    {!records && <><DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} detailId={chartId}
-      token={token} onTokenChange={setToken} />
+    {!records && <>{dataset.id === 'humanevalplus' ? <HumanEvalAnalysis detailId={chartId} dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} /> : <DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} detailId={chartId}
+      token={token} onTokenChange={setToken} />}
     <div className="method-note"><FlaskConical size={19} /><p>散点仅表示观测关联，不代表因果关系。共同题目取当前有数据条件的已评分题目交集，未出现的条件仍显示缺测；主观分、准则分和成功率不可跨数据集直接比较。</p></div>
     {!chartId && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}><Button component="a" href={recordsHref} ref={recordsEntry} variant="outlined" endIcon={<ChevronRight size={16} />}>数据详情</Button></Box>}
     </>}
