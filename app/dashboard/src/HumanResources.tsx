@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, FormControl, InputLabel, MenuItem, Select, Tab, Tabs, ToggleButton, ToggleButtonGroup, useMediaQuery } from '@mui/material';
+import { Alert, MenuItem, Select, Tab, Tabs, ToggleButton, ToggleButtonGroup, useMediaQuery } from '@mui/material';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
 import { format } from './data';
@@ -88,9 +88,9 @@ export function HumanResources({ rows, mode, groups, onTask }: { rows: Row[]; mo
       {['消耗分布', '多维关联', 'Token 构成'].map(label => <Tab key={label} label={label} />)}
     </Tabs>
     {tab !== 2 && <div className="toolbar-controls he-resource-controls">
-      <FormControl size="small"><InputLabel id="he-token-label">Token 指标</InputLabel><Select labelId="he-token-label" label="Token 指标" value={metric} onChange={e => setMetric(e.target.value)}>
+      <Select size="small" value={metric} onChange={e => setMetric(e.target.value)} inputProps={{ 'aria-label': 'Token 指标' }}>
         {Object.entries(metricLabels).map(([key, label]) => <MenuItem key={key} value={key}>{label}</MenuItem>)}
-      </Select></FormControl>
+      </Select>
       <ToggleButtonGroup className="chart-view-toggle" size="small" exclusive value={log ? 'log' : 'linear'} onChange={(_, value: string | null) => value && setLog(value === 'log')} aria-label="资源坐标尺度"><ToggleButton value="linear">线性</ToggleButton><ToggleButton value="log">对数</ToggleButton></ToggleButtonGroup>
     </div>}
     {!rows.length ? <Alert severity="info" sx={{ m: 2 }}>当前没有可比较的实验记录。</Alert> : tab === 0 ? <>

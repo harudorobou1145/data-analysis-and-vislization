@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Chip, Drawer, FormControl, IconButton, InputLabel, MenuItem, Select, Slider, TextField, ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
-import { AlertTriangle, ChevronLeft, ChevronRight, FilePenLine, FileSearch, Terminal, Wrench, X } from 'lucide-react';
+import { Alert, Button, Chip, Drawer, IconButton, InputAdornment, MenuItem, Select, Slider, TextField, ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
+import { AlertTriangle, ChevronLeft, ChevronRight, FilePenLine, FileSearch, Search, Terminal, Wrench, X } from 'lucide-react';
 import { ChartTaskSelect } from './ChartTaskSelect';
 import { format } from './data';
 import type { Group, Mode, Row, ToolEvent } from './data';
@@ -48,8 +48,8 @@ export function HumanTimeline({ rows, mode, groups, selectedTask, onTask }: { ro
   };
   return <div className="he-timeline">
     <div className="toolbar-controls he-timeline-controls">
-      <TextField size="small" label="搜索题号" value={query} onChange={e => setQuery(e.target.value)} />
-      <FormControl size="small"><InputLabel id="he-pattern-label">典型任务</InputLabel><Select labelId="he-pattern-label" label="典型任务" value={flag} onChange={e => setFlag(e.target.value)}>{flags.map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</Select></FormControl>
+      <TextField size="small" placeholder="搜索题号" aria-label="搜索题号" value={query} onChange={e => setQuery(e.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={16} /></InputAdornment> } }} />
+      <Select size="small" value={flag} onChange={e => setFlag(e.target.value)} inputProps={{ 'aria-label': '典型任务' }}>{flags.map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</Select>
       <ChartTaskSelect tasks={tasks} value={actualTask} onChange={onTask} label="题号" allLabel={tasks.length ? undefined : '无匹配题目'} />
       <div className="he-task-nav"><IconButton aria-label="上一题" disabled={index <= 0} onClick={() => onTask(tasks[index - 1])}><ChevronLeft size={18} /></IconButton><span>{index < 0 ? 0 : index + 1}/{tasks.length}</span><IconButton aria-label="下一题" disabled={index < 0 || index >= tasks.length - 1} onClick={() => onTask(tasks[index + 1])}><ChevronRight size={18} /></IconButton></div>
       <ToggleButtonGroup className="chart-view-toggle" size="small" exclusive value={layout} onChange={(_, value: string | null) => value && setLayout(value)} aria-label="调用过程展示模式"><ToggleButton value="order">调用顺序</ToggleButton><ToggleButton value="time" disabled={!timeAvailable}>真实时间</ToggleButton></ToggleButtonGroup>
