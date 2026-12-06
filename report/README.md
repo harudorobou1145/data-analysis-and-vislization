@@ -1,4 +1,4 @@
-# 案例报告材料
+# Cognivis 案例报告材料
 
 尚未收到正式案例报告 PDF，需在提交前补充 `案例报告.pdf`。
 
@@ -10,3 +10,5 @@
 - [XXT 实验设计](../app/docs/experiment_design.md)
 
 XWB 包中的“数据分析和可视化-题目2.pdf”是课程要求，不作为案例报告。
+
+系统正式名称为 **Cognivis · AI 认知与行为可视分析系统**。制作材料时请使用 [统一品牌素材](../app/dashboard/public/brand/README.md)；组合 SVG 中的文字已转为轮廓，另提供高清透明 PNG。

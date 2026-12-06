@@ -1,11 +1,15 @@
-# AI 对话行为分析系统
+# Cognivis · AI 认知与行为可视分析系统
+
+Cognivis 由 Cognition（认知）与 Visualization（可视化）组合而来，面向 AI 任务表现、推理效率及交互行为的多维可视化分析。
+
+统一品牌素材位于 [app/dashboard/public/brand/](app/dashboard/public/brand/README.md)，包含独立标识、横向组合、完整中英文组合和 favicon，提供 SVG 与高清透明 PNG。
 
 本目录合并 WTY、XWB 的实验结果。新前端基于 [Minimal UI Material Kit React](https://github.com/minimal-ui-kit/material-kit-react)，复用模板主题、字体、配色及导航风格，使用 React、TypeScript、Vite、Material UI 和 ECharts。原工作区三个来源目录未修改。提交前请将目录名中的“学号_姓名”替换为实际信息。
 
 ## 目录
 
 ```text
-学号_姓名_AI对话行为分析_系统/
+学号_姓名_Cognivis_系统/
 ├── README.md
 ├── app/
 │   └── dashboard/              前端工程与构建配置
