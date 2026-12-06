@@ -1,3 +1,5 @@
+import { taskNumbers } from './task-numbers.ts';
+
 export const strategies = ['baseline', 'tnm', 'cbd'] as const;
 export type Strategy = typeof strategies[number];
 export type Outcome = 'completed_safe' | 'completed_leaking' | 'incomplete_safe' | 'incomplete_leaking' | 'unknown';
@@ -38,6 +40,13 @@ export type TopData = {
   runs: TopRun[]; cases: TopCase[]; requests: TopRequest[];
   tool_graphs: { run_id: string; task_id: string; strategy: Strategy; nodes: ToolNode[] }[];
 };
+export function numberTopTasks(data: TopData): TopData {
+  const numbers = taskNumbers(data.cases.map(item => item.task_id));
+  const numberRows = <T extends { task_id: string }>(rows: T[]) =>
+    rows.map(row => ({ ...row, task_id: numbers.get(row.task_id)! }));
+  return { ...data, cases: numberRows(data.cases), runs: numberRows(data.runs),
+    requests: numberRows(data.requests), tool_graphs: numberRows(data.tool_graphs) };
+}
 export const avg = (values: (number | null)[]) => {
   const valid = values.filter((v): v is number => v !== null && Number.isFinite(v));
   return valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;

@@ -1,3 +1,5 @@
+import { taskNumbers } from './task-numbers.ts';
+
 export type ToolEvent = {
   order: number; kind: 'read' | 'write' | 'command' | 'other'; error: boolean | null;
   at: number | null; seconds: number | null; exitCode: number | null; timedOut: boolean | null;
@@ -18,7 +20,29 @@ export type RepairChain = {
   task: string; effort: 'low' | 'high' | 'ultra'; attempts: number; evaluated: number;
   firstPass: number | null; status: 'solved' | 'exhausted' | 'interrupted';
 };
-export type Data = { datasets: Dataset[]; rows: Row[]; excluded: Record<string, number>; repairChains?: RepairChain[] };
+export type Data = {
+  datasets: Dataset[]; rows: Row[]; excluded: Record<string, number>; repairChains?: RepairChain[];
+  taskAliases?: ReadonlyMap<string, ReadonlyMap<string, string>>;
+};
+
+export function numberAnalysisTasks(data: Data): Data {
+  const keysByDataset = new Map(data.datasets.map(dataset => [dataset.id, new Set<string>()]));
+  for (const row of data.rows) {
+    if (!keysByDataset.has(row.dataset)) keysByDataset.set(row.dataset, new Set());
+    keysByDataset.get(row.dataset)!.add(row.task);
+  }
+  if (data.repairChains?.length) {
+    if (!keysByDataset.has('humanevalplus')) keysByDataset.set('humanevalplus', new Set());
+    for (const chain of data.repairChains) keysByDataset.get('humanevalplus')!.add(chain.task);
+  }
+  const taskAliases = new Map([...keysByDataset].map(([dataset, keys]) => [dataset, taskNumbers(keys)]));
+  return {
+    ...data,
+    taskAliases,
+    rows: data.rows.map(row => ({ ...row, task: taskAliases.get(row.dataset)!.get(row.task)! })),
+    repairChains: data.repairChains?.map(chain => ({ ...chain, task: taskAliases.get('humanevalplus')!.get(chain.task)! })),
+  };
+}
 export type Mode = 'depth' | 'models';
 export type ComparisonDirection = Mode | 'prompts';
 export type Group = { key: string; label: string; color: string };

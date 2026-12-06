@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Chart } from './Chart';
 import { FootnoteReference } from './PageFootnotes';
 import { median } from './data';
+import { taskNumbers } from './task-numbers';
 import publishedRows from '../../../data/processed/bilingual-math/gpt-6.1-sol/results.json';
 
 export const languageItem = { id: 'language-prompts', name: '中英提示词对照' };
@@ -18,6 +19,7 @@ const localResults = import.meta.env.DEV
   ? import.meta.glob<{ language: LanguageRow[] }>('./language-duel-results.json', { eager: true, import: 'default' })['./language-duel-results.json']
   : undefined;
 const languageRows: LanguageRow[] = localResults?.language ?? publishedRows;
+const numbers = taskNumbers(languageRows.map(row => row.id));
 const verdictLabel = (row: LanguageRow) => row.status === 'request_error' ? '缺测' : row.correct ? '✓' : '✗';
 
 export function LanguagePilot({ onBack }: { onBack: () => void }) {
@@ -61,7 +63,7 @@ export function LanguagePilot({ onBack }: { onBack: () => void }) {
       <div className="panel-heading"><div><h3>逐题对照</h3><p>展开可查看答案与作答耗时。</p></div></div>
       {pairs.map(({ id, zh, en }) => <Box component="details" key={id} sx={{ py: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
         <Box component="summary" sx={{ cursor: 'pointer', fontWeight: 600 }}>
-          {id} · {zh.category}　 中文 {verdictLabel(zh)}　英文 {verdictLabel(en)}
+          第 {numbers.get(id)} 题 · {zh.category}　 中文 {verdictLabel(zh)}　英文 {verdictLabel(en)}
         </Box>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2, mt: 1.5 }}>
           {languages.map(([key, label]) => {

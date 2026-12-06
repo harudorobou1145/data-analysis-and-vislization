@@ -83,7 +83,8 @@ export function FindingsPage({ data, topData, topError }: { data: Data; topData:
   const repairs = ['low', 'high', 'ultra'].map(effort => (data.repairChains ?? []).filter(row => row.effort === effort));
   const repairIds = repairs[0].filter(row => repairs.every(group => group.some(other => other.task === row.task))).map(row => row.task);
   const pairedRepairs = repairs.map(group => group.filter(row => repairIds.includes(row.task)));
-  const repairExample = pairedRepairs.map(group => group.find(row => row.task === 'EP015'));
+  const repairTask = data.taskAliases?.get('humanevalplus')?.get('EP015') ?? 'EP015';
+  const repairExample = pairedRepairs.map(group => group.find(row => row.task === repairTask));
   const sharedSolved = repairIds.filter(id => pairedRepairs.every(group => group.some(row => row.task === id && row.status === 'solved'))).length;
 
   return <PageSections items={sectionItems}><article className="information-page findings-page">
@@ -138,7 +139,7 @@ export function FindingsPage({ data, topData, topError }: { data: Data; topData:
       <div className="findings-copy">
         {repairIds.length ? <>
           <p>追加修复只比较首轮失败后、三档都实际补跑的 {repairIds.length} 道题。最终有通过记录的题数为 {pairedRepairs.map((rows, index) => `${groupsFor('depth')[index].label} ${rows.filter(row => row.status === 'solved').length}/${repairIds.length}`).join('、')}，其中 {sharedSolved} 道题在三档中都最终有通过记录。</p>
-          {repairExample.every(row => row?.firstPass != null) && <p>同一道题的修复过程也可能不同。EP015 首次通过所需的额外修复轮次为 {repairExample.map((row, index) => `${groupsFor('depth')[index].label} ${row!.firstPass} 轮`).join('、')}。这是该题的实际修复记录，不足以据此判断各档位是否存在稳定的优劣。</p>}
+          {repairExample.every(row => row?.firstPass != null) && <p>同一道题的修复过程也可能不同。第 {repairTask} 题首次通过所需的额外修复轮次为 {repairExample.map((row, index) => `${groupsFor('depth')[index].label} ${row!.firstPass} 轮`).join('、')}。这是该题的实际修复记录，不足以据此判断各档位是否存在稳定的优劣。</p>}
           <p>这些题是首轮失败后被选中补跑的样本，其通过比例不代表全部题目的修复成功率。统计保留了达到上限和中断的案例，尝试次数也不一定等于有效评测次数。首轮通过率、追加修复轮次和最终修复结果仍需分开看。</p>
         </> : <p>尚无三档共同的追加修复记录，暂不据此分析修复效果。</p>}
         <p>理解环境交互的成功率，还需要查看动作日志。ALFWorld 的三档成功率虽然接近，但动作是否被环境接受、是否重复尝试，以及成功或失败时的步数分布，仍能反映操作过程的差异。动作被环境接受不等于任务取得进展，比较轨迹时还需考虑控制器和模型通道的差异。</p>

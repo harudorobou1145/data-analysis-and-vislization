@@ -15,13 +15,17 @@ const views = [
   { id: 'process', title: '同题工具调用过程', icon: Route, subtitle: '同题三条泳道 · 工具执行状态与官方评测分别标注' },
 ];
 
-export function HumanEvalAnalysis({ dataset, rows, mode, groups, hidden, detailId }: {
+export function HumanEvalAnalysis({ dataset, rows, mode, groups, hidden, detailId, taskAliases }: {
   dataset: Dataset; rows: Row[]; mode: Mode; groups: Group[]; hidden: string[]; detailId?: string;
+  taskAliases?: ReadonlyMap<string, string>;
 }) {
   const activeGroups = groups.filter(group => !hidden.includes(group.key));
   const scoreGroups = activeGroups.map(group => ({ ...group, label: mode === 'models' ? group.label.replace('GPT 6.1 Sol', 'Sol\nHigh').replace('GPT 6 Luna', 'Luna\nHigh').replace('DeepSeek Flash', 'DeepSeek\nHigh') : group.label }));
   const baseRows = rows.filter(row => !hidden.includes(groupKey(row, mode)));
-  const [selectedTask, setSelectedTask] = useState(() => new URLSearchParams(location.hash.slice(1)).get('task') || 'EP047');
+  const [selectedTask, setSelectedTask] = useState(() => {
+    const task = new URLSearchParams(location.hash.slice(1)).get('task') || 'EP047';
+    return taskAliases?.get(task) ?? task;
+  });
   const selectTask = useCallback((task: string) => {
     setSelectedTask(task);
     const hash = new URLSearchParams(location.hash.slice(1));

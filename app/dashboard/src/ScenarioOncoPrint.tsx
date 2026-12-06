@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@mui/material';
 import { scenarioConditions, scenarioConditionState, scenarioDimensions, scenarioStates, summarizeScenarioOutcomes } from './collaborative-data';
+import { taskNumbers } from './task-numbers';
 import type { Scenario, ScenarioCondition, ScenarioState } from './collaborative-data';
 
 type Configuration = { key: string; label: string; scenarios: Scenario[] };
@@ -20,6 +21,7 @@ export function ScenarioOncoPrint({ scenarios, configurations, currentConfig, on
   onExpand?: () => void;
 }) {
   const [selection, setSelection] = useState<{ task: string; config: string; condition: ScenarioCondition } | null>(null);
+  const numbers = taskNumbers(configurations.flatMap(config => config.scenarios.map(scenario => scenario.id)));
   const records = configurations.map(config => new Map(config.scenarios.map(scenario => [scenario.id, scenario])));
   const rankedRows = scenarios.map(scenario => ({
     scenario,
@@ -74,7 +76,7 @@ export function ScenarioOncoPrint({ scenarios, configurations, currentConfig, on
           <tr key={scenario.id} data-scenario={scenario.id} className={selection?.task === scenario.id ? 'onco-selected-row' : ''}>
             <th scope="row" className="onco-scenario-heading">
               <span>{scenarioDimensions[scenario.dimension] ?? scenario.dimension}</span>
-              <code title={scenario.id}>{scenario.id}</code>
+              <code>场景 {numbers.get(scenario.id)}</code>
             </th>
             {configurations.flatMap((config, configIndex) => conditions.map((condition, index) => {
               const state = scenarioConditionState(records[configIndex].get(scenario.id), condition.key);
@@ -83,8 +85,8 @@ export function ScenarioOncoPrint({ scenarios, configurations, currentConfig, on
                 <td key={`${config.key}-${condition.key}`} className={`${index === 0 ? 'onco-group-start' : ''} ${config.key === currentConfig ? 'onco-active-config' : ''}`}>
                   <button type="button" className="onco-cell" data-state={state} data-config={config.key} data-condition={condition.key}
                     aria-pressed={selected}
-                    aria-label={`${scenario.id} · ${config.label} · ${condition.label}：${scenarioStates[state]}`}
-                    title={`${scenario.id}\n${config.label} · ${condition.label}：${scenarioStates[state]}`}
+                    aria-label={`场景 ${numbers.get(scenario.id)} · ${config.label} · ${condition.label}：${scenarioStates[state]}`}
+                    title={`场景 ${numbers.get(scenario.id)}\n${config.label} · ${condition.label}：${scenarioStates[state]}`}
                     onClick={() => preview ? onExpand?.() : setSelection({ task: scenario.id, config: config.key, condition: condition.key })}>
                     <StatusMark state={state} />
                   </button>
@@ -100,7 +102,7 @@ export function ScenarioOncoPrint({ scenarios, configurations, currentConfig, on
       </table>
     </div>
     <p className="onco-hint" role="status">
-      {preview ? `前 ${rows.length}/${rankedRows.length} 个场景 · 按受扰失败配置数排序。` : `${rows.length} 个场景 · ${configurations.length} 个配置 · 点击状态格查看完整场景 ID 和判定详情。右侧仅计受扰协作失败的配置数，未评测与缺测不计为失败。`}
+      {preview ? `前 ${rows.length}/${rankedRows.length} 个场景 · 按受扰失败配置数排序。` : `${rows.length} 个场景 · ${configurations.length} 个配置 · 点击状态格查看场景编号和判定详情。右侧仅计受扰协作失败的配置数，未评测与缺测不计为失败。`}
     </p>
     {preview && <p className="onco-preview-summary">当前范围全部 {scenarios.length} 个场景中，{affected} 个在至少一个配置下受扰协作失败。</p>}
     {!preview && <div className="chart-analysis onco-analysis" aria-label="场景结果对照图表分析">
@@ -117,7 +119,7 @@ export function ScenarioOncoPrint({ scenarios, configurations, currentConfig, on
           <h4>场景详情 · {selectedConfig.label}</h4>
           <Button size="small" onClick={() => setSelection(null)}>收起详情</Button>
         </div>
-        <code>{selection.task}</code>
+        <code>场景 {numbers.get(selection.task)}</code>
         {selectedScenario && <p>{scenarioDimensions[selectedScenario.dimension] ?? selectedScenario.dimension}</p>}
         <dl>
           {scenarioConditions.map(condition => {

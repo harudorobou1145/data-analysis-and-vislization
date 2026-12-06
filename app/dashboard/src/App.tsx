@@ -12,9 +12,9 @@ import { humanChartId } from './humaneval-data';
 import { HumanEvalAnalysis } from './HumanEvalAnalysis';
 import { DetailCharts, PageSections, scoreOption } from './DetailCharts';
 import type { TokenMetric } from './DetailCharts';
-import { downloadRows, format, groupKey, groupsFor, inMode, matchingTasks, mean, median, modelNames, overviewStats, taskMean } from './data';
+import { downloadRows, format, groupKey, groupsFor, inMode, matchingTasks, mean, median, modelNames, numberAnalysisTasks, overviewStats, taskMean } from './data';
 import type { ComparisonDirection, Data, Dataset, Group, Mode, Row } from './data';
-import { commonCases, exportTopRows } from './topbench-data';
+import { commonCases, exportTopRows, numberTopTasks } from './topbench-data';
 import type { TopData } from './topbench-data';
 import { PromptOverview } from './PromptOverview';
 import { languageItem, LanguagePilot } from './PilotPages';
@@ -103,10 +103,10 @@ export function App() {
     const abort = new AbortController();
     fetch(`${import.meta.env.BASE_URL}analysis-data.json`, { signal: abort.signal })
       .then(response => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); })
-      .then(setData).catch(reason => { if (reason.name !== 'AbortError') setError(String(reason)); });
+      .then(raw => setData(numberAnalysisTasks(raw))).catch(reason => { if (reason.name !== 'AbortError') setError(String(reason)); });
     fetch(`${import.meta.env.BASE_URL}topbench-data.json`, { signal: abort.signal })
       .then(response => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); })
-      .then(setTopData).catch(reason => { if (reason.name !== 'AbortError') setTopError(String(reason)); });
+      .then(raw => setTopData(numberTopTasks(raw))).catch(reason => { if (reason.name !== 'AbortError') setTopError(String(reason)); });
     const listener = () => {
       const next = AppState();
       setRoute(next);
@@ -371,7 +371,7 @@ function Detail({ dataset, data, mode, groups, chartId, records, onBack }: { dat
       ))}
     </div>
     {!rows.length && <Alert severity="info" sx={{ mb: 2 }}>当前筛选没有可比较记录。可调整任务类型或实验条件。</Alert>}
-    {!records && <>{dataset.id === 'humanevalplus' ? <HumanEvalAnalysis detailId={chartId} dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} /> : <DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} detailId={chartId}
+    {!records && <>{dataset.id === 'humanevalplus' ? <HumanEvalAnalysis detailId={chartId} dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} taskAliases={data.taskAliases?.get(dataset.id)} /> : <DetailCharts dataset={dataset} mode={mode} groups={groups} rows={pairedRows} hidden={hidden} detailId={chartId}
       token={token} onTokenChange={setToken} />}
     {!chartId && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}><Button component="a" href={recordsHref} ref={recordsEntry} variant="outlined" endIcon={<ChevronRight size={16} />}>数据详情</Button></Box>}
     </>}
