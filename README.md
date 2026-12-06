@@ -104,7 +104,16 @@ npm run preview
 | ArXivMath | `arxivmath/gpt-6.1-sol/results.json` | 10 道题，三语逐题判分、耗时、Token 用量及论文编号，28 次实际作答 |
 | 自编中英数学题 | `bilingual-math/gpt-6.1-sol/results.json` | 6 道题，两种语言的答案判定和开销 |
 | 五子棋 | `gomoku/matchups/results.json` | 3 个模型两两换手的 6 局，包含逐步落子、耗时和 Token |
+| 五子棋思考深度 | `gomoku/gpt-6.1-sol/results.json` | GPT 6.1 Sol 的 Low、High、Ultra 两两换手，共 6 局 |
 | 四子棋试跑 | `connect-four/matchups/results.json` | 早期试跑棋谱 |
 | 协作 | `collaborative/mixed-models/results.json` | 5 种配置在同一批 10 个场景下的二元判定及门槛状态 |
 
-从 `app/dashboard/` 运行 `node scripts/import-pilot-results.mjs "<本地结果目录>"` 可重新提取前四项公开指标。脚本读取原始前端展示 JSON，保留评分、耗时、Token 和棋谱，省略模型回复全文、完整提示词与供应商请求号。语言页面的开发模式仍可从 `app/dashboard/src/` 读取已忽略的本地全文 JSON，生产构建使用仓库指标。任务说明页从 `app/dashboard/public/` 读取本地流程视频及封面。
+从 `app/dashboard/` 运行 `node scripts/import-pilot-results.mjs "<本地结果目录>"` 可重新提取两组语言实验及早期五子棋、四子棋的公开指标。脚本读取原始前端展示 JSON，保留评分、耗时、Token 和棋谱，省略模型回复全文、完整提示词与供应商请求号。语言页面的开发模式仍可从 `app/dashboard/src/` 读取已忽略的本地全文 JSON，生产构建使用仓库指标。任务说明页从 `app/dashboard/public/` 读取本地流程视频及封面。
+
+五子棋思考深度实验沿用 15×15 空棋盘、黑方先行、无禁手的规则。每手使用独立 Codex 会话，输入为当前棋盘与规则，工具及委派均关闭。适配器逐手校验实际发送的模型与档位。本次 Codex 中选择 Ultra 会在关闭委派时发送 `xhigh`，主页面沿用 UI 档位名，结果保留每手的实际参数。
+
+在仓库根目录运行下列命令。配置好 Responses 提供方，并把 `<Codex 适配器目录>` 指向包含 `common/codex_client.py` 的本地目录。再次运行同一命令会读取已保存的棋盘，继续未完对局。
+
+```powershell
+python app/experiments/gomoku/run_depth.py --adapter-dir "<Codex 适配器目录>" --work-dir "../gomoku-depth" --publish "data/processed/gomoku/gpt-6.1-sol/results.json"
+```

@@ -14,7 +14,7 @@ import type { TopData } from './topbench-data';
 import { PromptOverview } from './PromptOverview';
 import { languageItem, LanguagePilot } from './PilotPages';
 import { arxivMathItem, ArxivMathOverview, ArxivMathPilot } from './ArxivMathPilot';
-import { duelItem, GomokuOverview, ModelDuel } from './Gomoku';
+import { duelItem, effortDuelItem, GomokuOverview, ModelDuel } from './Gomoku';
 import { TaskGuide } from './TaskGuide';
 import { FindingsPage } from './FindingsPage';
 import { CollaborativePage } from './CollaborativePage';
@@ -53,7 +53,10 @@ function AppState() {
   const requestedChart = hash.get('chart');
   const chart = dataset === 'humanevalplus' && requestedChart === 'test-results' ? undefined : requestedChart ?? undefined;
   const records = hash.get('view') === 'records';
-  const direction: ComparisonDirection = dataset === duelItem.id ? 'models' : isPromptDataset(dataset) || (hash.get('mode') === 'prompts' && dataset !== collaborativeItem.id) ? 'prompts' : hash.get('mode') === 'models' ? 'models' : 'depth';
+  const direction: ComparisonDirection = dataset === duelItem.id ? 'models'
+    : dataset === effortDuelItem.id ? 'depth'
+    : isPromptDataset(dataset) || (hash.get('mode') === 'prompts' && dataset !== collaborativeItem.id) ? 'prompts'
+    : hash.get('mode') === 'models' ? 'models' : 'depth';
   return { mode: (direction === 'models' ? 'models' : 'depth') as Mode, direction, dataset: ['gsm8k', 'mt_bench'].includes(dataset) ? 'overview' : dataset, chart, records };
 }
 function BackToTop() {
@@ -127,7 +130,7 @@ export function App() {
   const isVideoMme = datasetId === videoMmeItem.id;
   const isLanguage = datasetId === languageItem.id;
   const isArxivMath = datasetId === arxivMathItem.id;
-  const isDuel = datasetId === duelItem.id;
+  const isDuel = datasetId === duelItem.id || datasetId === effortDuelItem.id;
   const isStrategyDataset = isPromptDataset(datasetId);
   const isTaskGuide = datasetId === 'task-guide';
   const isFindings = datasetId === 'findings';
@@ -143,7 +146,7 @@ export function App() {
   const showTopBench = matchesSearch('TOP-Bench v3 隐私 提示词策略');
   const showVideoMme = matchesSearch('Video-MME-v2 视频问答 图片 采样帧 提示词策略');
   const showArxivMath = matchesSearch('ArXivMath 语言对照 中日英 中英日 中英 中文 日语 英文');
-  const showDuel = mode === 'models' && matchesSearch('模型对战 五子棋');
+  const showDuel = matchesSearch(mode === 'depth' ? '思考深度 五子棋 档位对战' : '模型对战 五子棋');
   const showCollaborative = matchesSearch('协作实验 collaborative10 正常协作 受扰协作');
   const promptPreviewCount = Number(showVideoMme) + Number(showTopBench && topData && !topError) + Number(showArxivMath);
   const coverage = overviewStats(data, topData, direction);
@@ -159,7 +162,7 @@ export function App() {
   const datasets = formalDatasets.filter(item => matchesSearch(`${item.name} ${item.kind} ${item.id}`));
   const comparisonDatasets = [...formalDatasets, collaborativeItem];
   const researchDirections = [
-    { id: 'depth', name: '思考深度', icon: BrainCircuit, datasets: comparisonDatasets },
+    { id: 'depth', name: '思考深度', icon: BrainCircuit, datasets: [...comparisonDatasets, effortDuelItem] },
     { id: 'models', name: '不同模型', icon: ChartNoAxesCombined, datasets: [...comparisonDatasets, duelItem] },
     { id: 'prompts', name: '提示词策略', icon: ShieldCheck, datasets: promptDatasets },
   ] as const;
@@ -251,7 +254,7 @@ export function App() {
             </Button>
           </div>
         )}
-        {isFindings ? <FindingsPage data={data} topData={topData} topError={topError} /> : isArxivMath ? <ArxivMathPilot records={records} onBack={() => navigateOverview('prompts')} /> : isLanguage ? <LanguagePilot onBack={() => navigateOverview('prompts')} /> : isDuel ? <ModelDuel onBack={() => navigateOverview('models')} /> : isVideoMme ? <VideoMmePage chartId={chartId} records={records} onBack={() => navigateOverview('prompts')} /> : isCollaborative ? <CollaborativePage mode={mode} /> : isTaskGuide ? <PageSections items={[
+        {isFindings ? <FindingsPage data={data} topData={topData} topError={topError} /> : isArxivMath ? <ArxivMathPilot records={records} onBack={() => navigateOverview('prompts')} /> : isLanguage ? <LanguagePilot onBack={() => navigateOverview('prompts')} /> : isDuel ? <ModelDuel mode={mode} onBack={() => navigateOverview(mode)} /> : isVideoMme ? <VideoMmePage chartId={chartId} records={records} onBack={() => navigateOverview('prompts')} /> : isCollaborative ? <CollaborativePage mode={mode} /> : isTaskGuide ? <PageSections items={[
           ['guide-purpose', '实验目的'], ['guide-design', '实验内容与方法'],
           ['guide-questions', '研究问题'], ['guide-workflow', '各阶段处理规则'],
           ['guide-cleaning', '数据清洗', [
@@ -287,7 +290,7 @@ export function App() {
             const missing = groups.filter(group => !rows.some(row => groupKey(row, mode) === group.key));
             const DatasetIcon = datasetIcons[item.id] ?? Database;
             return <section className="dataset-card" data-navigable key={item.id}><div className="dataset-card-heading"><div className="dataset-icon"><DatasetIcon size={20} aria-hidden="true" /></div><div><h3>{item.name}</h3><span>{item.kind} · {item.metric}{item.max === 100 ? ' (%)' : ' / 10'}</span></div><Tooltip title={`查看 ${item.name}`}><IconButton aria-label={`查看 ${item.name}`} onClick={() => navigate(mode, item.id)}><ArrowRight size={19} /></IconButton></Tooltip></div><Chart option={scoreOption(rows, item, mode, groups)} label={`${item.name}评分比较`} height={218} /><div className="dataset-card-footer"><span>{rows.filter(row => row.score !== null).length} 条有效评分 · {new Set(rows.map(row => row.task)).size} 道题</span><span className={missing.length ? 'missing-text' : 'complete-text'}>{missing.length ? `缺测 ${missing.map(group => group.label).join(' / ')}` : '条件齐全'}</span></div></section>;
-          })}{showCollaborative && <CollaborativeOverview mode={mode} />}{showDuel && <GomokuOverview />}</div>
+          })}{showCollaborative && <CollaborativeOverview mode={mode} />}{showDuel && <GomokuOverview mode={mode} />}</div>
           {!showDuel && !datasets.length && !showCollaborative && <Alert severity="info">没有匹配的数据集。</Alert>}</>}
           <div data-chart-section="overview-context" tabIndex={-1}>
             <ContextSection title="实验内容说明">
