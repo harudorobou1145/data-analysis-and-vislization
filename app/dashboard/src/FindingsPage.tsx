@@ -4,6 +4,7 @@ import { Alert, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
 import { FootnoteReference } from './PageFootnotes';
+import { requestFlash } from './flash';
 import { ChartLegend, PageSections } from './DetailCharts';
 import { format, groupsFor } from './data';
 import type { Data, Mode } from './data';
@@ -55,7 +56,7 @@ function SupportingFigure({ title, caption, children }: { title: string; caption
   </figure>;
 }
 function ExperimentLink({ dataset, mode = 'depth', children }: { dataset: string; mode?: string; children: ReactNode }) {
-  return <a className="findings-experiment-link" href={href(dataset, mode)}>{children}</a>;
+  return <a className="findings-experiment-link" href={href(dataset, mode)} onClick={() => requestFlash()}>{children}</a>;
 }
 
 export function FindingsPage({ data, topData, topError }: { data: Data; topData: TopData | null; topError: string }) {

@@ -1,5 +1,6 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { afterScrollSettled, flashElement } from './flash';
 
 export type FootnoteLink = {
   label: string;
@@ -19,28 +20,6 @@ function targetFor(element: HTMLElement): HTMLElement {
     ?? element.closest<HTMLElement>('.panel, .dataset-card, section')
     ?? element.parentElement
     ?? element;
-}
-
-function flashElement(target: HTMLElement) {
-  target.classList.remove('footnote-target-flash');
-  void target.offsetWidth;
-  target.classList.add('footnote-target-flash');
-  window.setTimeout(() => target.classList.remove('footnote-target-flash'), 1700);
-}
-
-function afterScrollSettled(callback: () => void) {
-  let last = window.scrollY;
-  let stable = 0;
-  let frames = 0;
-  const tick = () => {
-    const current = window.scrollY;
-    if (Math.abs(current - last) < 1) stable += 1;
-    else { stable = 0; last = current; }
-    frames += 1;
-    if (stable >= 6 || frames > 300) callback();
-    else requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
 }
 
 function focusAndScroll(element: HTMLElement | null, flash = false) {

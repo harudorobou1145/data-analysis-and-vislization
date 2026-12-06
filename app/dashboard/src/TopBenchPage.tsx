@@ -4,7 +4,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import type { EChartsOption } from 'echarts';
 import { Alert, Box, Button, Checkbox, CircularProgress, Drawer, FormControlLabel, IconButton, MenuItem, Select, ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
 import SvgIcon from '@mui/material/SvgIcon';
-import { ArrowDownToLine, ArrowLeft, CircleHelp, Clock3, GitBranch, MousePointer2, RotateCcw, SlidersHorizontal, Undo2, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, CircleHelp, Clock3, GitBranch, MousePointer2, RotateCcw, Undo2, X } from 'lucide-react';
 import { Chart } from './Chart';
 import { FootnoteReference } from './PageFootnotes';
 import { ChartTaskSelect } from './ChartTaskSelect';
@@ -167,7 +167,6 @@ function Workspace({ data, onBack }: { data: TopData; onBack: () => void }) {
     <div className="detail-controls">
       <Button startIcon={<ArrowLeft size={16} />} onClick={onBack}>比较总览</Button>
       <div className="toolbar-controls">
-        <SlidersHorizontal size={17} aria-hidden="true" />
         <Select size="small" value={domain} inputProps={{ 'aria-label': '隐私领域' }} onChange={event => { setDomain(event.target.value); selectTasks(null); }}>
           <MenuItem value="all">全部领域</MenuItem>
           {data.metadata.domains.map(item => <MenuItem key={item} value={item}>{domainNames[item]} · {item}</MenuItem>)}

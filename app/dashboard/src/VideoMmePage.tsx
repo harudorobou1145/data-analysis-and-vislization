@@ -1,7 +1,7 @@
 import { DatasetSourceReference } from './DatasetSourceReference';
 import { useEffect, useRef, useState } from 'react';
 import { Box, Button, IconButton, ListItemButton, MenuItem, Select, ToggleButton, ToggleButtonGroup, Tooltip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, ChevronRight, Clock3, Film, Grid2X2, Hash, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, ChevronRight, Clock3, Film, Grid2X2, Hash, RotateCcw } from 'lucide-react';
 import type { EChartsOption } from 'echarts';
 import { Chart } from './Chart';
 import { FootnoteReference } from './PageFootnotes';
@@ -125,7 +125,6 @@ export default function VideoMmePage({ chartId, records, onBack }: { chartId?: s
       {(detail || records) ? <Button ref={detailBack} component="a" href={href()} startIcon={<ArrowLeft size={16} />}>返回视频问答</Button>
         : <Button onClick={onBack} startIcon={<ArrowLeft size={16} />}>比较总览</Button>}
       <div className="toolbar-controls" aria-label="视频问答筛选">
-        <SlidersHorizontal size={17} aria-hidden="true" />
         <Select size="small" value={batch} onChange={event => { setBatch(event.target.value); setCategory('all'); }} inputProps={{ 'aria-label': '实验批次' }}>
           <MenuItem value="all">全部批次 · 30 题</MenuItem><MenuItem value="pilot">首批 20 题</MenuItem><MenuItem value="extension">新增 10 题</MenuItem>
         </Select>

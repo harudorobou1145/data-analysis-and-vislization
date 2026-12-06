@@ -2,7 +2,7 @@ import { DatasetSourceReference } from './DatasetSourceReference';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import { Alert, Box, Button, Checkbox, Chip, CircularProgress, Collapse, Drawer, Fab, IconButton, InputAdornment, ListItemButton, MenuItem, Select, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField, ToggleButton, ToggleButtonGroup, Tooltip, useScrollTrigger } from '@mui/material';
-import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, BrainCircuit, ChartNoAxesCombined, ChevronRight, ClipboardPenLine, CodeXml, Database, Lightbulb, Menu, MessagesSquare, RotateCcw, Route, ScanEye, Search, ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
+import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, BrainCircuit, ChartNoAxesCombined, ChevronRight, ClipboardPenLine, CodeXml, Database, Lightbulb, Menu, MessagesSquare, RotateCcw, Route, ScanEye, Search, ShieldCheck, X } from 'lucide-react';
 import { Chart } from './Chart';
 import { Brand, BrandName } from './Brand';
 import { ContextSection } from './ContextSection';
@@ -16,6 +16,7 @@ import { downloadRows, format, groupKey, groupsFor, inMode, matchingTasks, mean,
 import type { ComparisonDirection, Data, Dataset, Group, Mode, Row } from './data';
 import { commonCases, exportTopRows, numberTopTasks } from './topbench-data';
 import { buildDepthRows, buildModelRows, buildPromptRows, downloadUnion } from './export-unified';
+import { afterScrollSettled, consumeFlash, flashElement } from './flash';
 import type { TopData } from './topbench-data';
 import { PromptOverview } from './PromptOverview';
 import { languageItem, LanguagePilot } from './PilotPages';
@@ -100,6 +101,15 @@ export function App() {
       document.getElementById('page-top')?.focus({ preventScroll: true });
     }
   }, [route.dataset]);
+  useEffect(() => {
+    if (!consumeFlash()) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const heading = document.querySelector<HTMLElement>('main .page-heading h1') ?? document.querySelector<HTMLElement>('main h1');
+      if (!heading) return;
+      heading.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      afterScrollSettled(() => flashElement(heading));
+    }));
+  }, [route]);
   useEffect(() => {
     const abort = new AbortController();
     fetch(`${import.meta.env.BASE_URL}analysis-data.json`, { signal: abort.signal })
@@ -354,7 +364,6 @@ function Detail({ dataset, data, mode, groups, chartId, records, onBack }: { dat
       {records ? <Button component="a" href={datasetHref} ref={recordsBack} startIcon={<ArrowLeft size={16} />}>返回数据集</Button>
         : <Button startIcon={<ArrowLeft size={16} />} onClick={onBack}>比较总览</Button>}
       <div className="toolbar-controls">
-        <SlidersHorizontal size={17} />
         <Select value={type} size="small" onChange={event => { setType(event.target.value); setPage(0); }} inputProps={{ 'aria-label': '任务类型' }}>
           <MenuItem value="all">全部任务类型</MenuItem>
           {types.map(item => <MenuItem key={item} value={item}>{item}</MenuItem>)}
