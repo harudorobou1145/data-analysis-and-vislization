@@ -1,0 +1,36 @@
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('../assets/brand/PlusJakartaSans-ExtraBold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 12px;
+  margin-bottom: 26px;
+  color: var(--brand-ink);
+  text-decoration: none;
+  background: none;
+  box-shadow: none;
+}
+.brand__mark { display: block; width: 36px; height: 36px; flex: none; }
+.brand__name, .brand-name {
+  font-family: var(--brand-font), sans-serif;
+  font-weight: var(--brand-weight);
+  letter-spacing: var(--brand-tracking);
+  color: var(--brand-ink);
+  font-synthesis: none;
+}
+.brand__name { font-size: 28px; line-height: 1.2; white-space: nowrap; }
+.brand:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 4px; border-radius: 4px; background: var(--brand-surface); }
+.brand--compact,
+.desktop-nav[data-collapsed='true'] .brand { gap: 0; padding-inline: 0; margin-inline: auto; }
+.brand--compact .brand__name,
+.desktop-nav[data-collapsed='true'] .brand__name { display: none; }

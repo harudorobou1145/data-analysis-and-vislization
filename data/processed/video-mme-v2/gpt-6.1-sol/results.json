@@ -1,0 +1,1596 @@
+{
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "comparisons": {
+    "A_to_C": {
+      "paired": 30,
+      "wrong_to_right": 9,
+      "right_to_wrong": 3,
+      "accuracy_delta": 0.2,
+      "mcnemar_exact_two_sided_p": 0.14599609375
+    },
+    "B_to_D": {
+      "paired": 30,
+      "wrong_to_right": 6,
+      "right_to_wrong": 4,
+      "accuracy_delta": 0.06666666666666667,
+      "mcnemar_exact_two_sided_p": 0.75390625
+    },
+    "A_to_B": {
+      "paired": 30,
+      "wrong_to_right": 5,
+      "right_to_wrong": 1,
+      "accuracy_delta": 0.13333333333333333,
+      "mcnemar_exact_two_sided_p": 0.21875
+    },
+    "C_to_D": {
+      "paired": 30,
+      "wrong_to_right": 1,
+      "right_to_wrong": 1,
+      "accuracy_delta": 0,
+      "mcnemar_exact_two_sided_p": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "158-2",
+      "category": "Frame-Only",
+      "skill": "Basic Counting",
+      "question": "Throughout the entire video, how many times does the main character encounter a high-speed train?",
+      "batch": "pilot",
+      "expected": "C",
+      "frames": [
+        55.021,
+        165.064,
+        275.106,
+        385.149,
+        495.191,
+        605.234,
+        715.276,
+        825.319
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 4.66,
+          "input": 6070,
+          "output": 95,
+          "total": 6165
+        },
+        "B": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 4.999,
+          "input": 6120,
+          "output": 107,
+          "total": 6227
+        },
+        "C": {
+          "score": 0,
+          "prediction": "G",
+          "seconds": 6.34,
+          "input": 10041,
+          "output": 68,
+          "total": 10109
+        },
+        "D": {
+          "score": 0,
+          "prediction": "G",
+          "seconds": 8.305,
+          "input": 10091,
+          "output": 65,
+          "total": 10156
+        }
+      }
+    },
+    {
+      "id": "597-1",
+      "category": "Frame-Only",
+      "skill": "Numerical Calculation",
+      "question": "What was the hit rate of the balloon thrown by the person on the left in the fifth level of the video?",
+      "batch": "pilot",
+      "expected": "H",
+      "frames": [
+        30.262,
+        90.786,
+        151.309,
+        211.833,
+        272.357,
+        332.881,
+        393.404,
+        453.928
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "G",
+          "seconds": 8.982,
+          "input": 6172,
+          "output": 259,
+          "total": 6431
+        },
+        "B": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 8.586,
+          "input": 6217,
+          "output": 203,
+          "total": 6420
+        },
+        "C": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 19.519,
+          "input": 10951,
+          "output": 595,
+          "total": 11546
+        },
+        "D": {
+          "score": 0,
+          "prediction": "D",
+          "seconds": 13.676,
+          "input": 10996,
+          "output": 351,
+          "total": 11347
+        }
+      }
+    },
+    {
+      "id": "758-2",
+      "category": "Frame-Only",
+      "skill": "Visual Recognition",
+      "question": "When the artist is interviewed indoors, what animal is he holding in his arms?",
+      "batch": "pilot",
+      "expected": "F",
+      "frames": [
+        19.339,
+        58.018,
+        96.697,
+        135.376,
+        174.054,
+        212.733,
+        251.412,
+        290.091
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 7.806,
+          "input": 6991,
+          "output": 187,
+          "total": 7178
+        },
+        "B": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 6.183,
+          "input": 7039,
+          "output": 113,
+          "total": 7152
+        },
+        "C": {
+          "score": 1,
+          "prediction": "F",
+          "seconds": 5.268,
+          "input": 11767,
+          "output": 28,
+          "total": 11795
+        },
+        "D": {
+          "score": 1,
+          "prediction": "F",
+          "seconds": 5.673,
+          "input": 11816,
+          "output": 51,
+          "total": 11867
+        }
+      }
+    },
+    {
+      "id": "340-1",
+      "category": "Frame-Only",
+      "skill": "Visual Recognition",
+      "question": "Who are the main characters on the man's side and the woman's side who remain in the room?",
+      "batch": "pilot",
+      "expected": "B",
+      "frames": [
+        20.062,
+        60.186,
+        100.309,
+        140.433,
+        180.557,
+        220.681,
+        260.804,
+        300.928
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "H",
+          "seconds": 5.268,
+          "input": 7301,
+          "output": 101,
+          "total": 7402
+        },
+        "B": {
+          "score": 0,
+          "prediction": "H",
+          "seconds": 6.351,
+          "input": 7346,
+          "output": 150,
+          "total": 7496
+        },
+        "C": {
+          "score": 0,
+          "prediction": "C",
+          "seconds": 7.486,
+          "input": 12078,
+          "output": 116,
+          "total": 12194
+        },
+        "D": {
+          "score": 0,
+          "prediction": "C",
+          "seconds": 10.958,
+          "input": 12122,
+          "output": 227,
+          "total": 12349
+        }
+      }
+    },
+    {
+      "id": "555-1",
+      "category": "Frame-Only",
+      "skill": "Visual Recognition",
+      "question": "The opening shot of the video shows a close-up of a man. What does he look like?",
+      "batch": "pilot",
+      "expected": "D",
+      "frames": [
+        36.359,
+        109.078,
+        181.797,
+        254.516,
+        327.234,
+        399.953,
+        472.672,
+        545.391
+      ],
+      "runs": {
+        "A": {
+          "score": 1,
+          "prediction": "D",
+          "seconds": 4.24,
+          "input": 7113,
+          "output": 50,
+          "total": 7163
+        },
+        "B": {
+          "score": 1,
+          "prediction": "D",
+          "seconds": 4.851,
+          "input": 7161,
+          "output": 80,
+          "total": 7241
+        },
+        "C": {
+          "score": 1,
+          "prediction": "D",
+          "seconds": 5.117,
+          "input": 11889,
+          "output": 5,
+          "total": 11894
+        },
+        "D": {
+          "score": 1,
+          "prediction": "D",
+          "seconds": 5.477,
+          "input": 11933,
+          "output": 47,
+          "total": 11980
+        }
+      }
+    },
+    {
+      "id": "310-1",
+      "category": "Frame-Only",
+      "skill": "Visual Recognition",
+      "question": "According to the video, what is the price of a serving of peaches?",
+      "batch": "pilot",
+      "expected": "G",
+      "frames": [
+        69.404,
+        208.213,
+        347.022,
+        485.831,
+        624.639,
+        763.448,
+        902.257,
+        1041.066
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "H",
+          "seconds": 6.613,
+          "input": 6047,
+          "output": 89,
+          "total": 6136
+        },
+        "B": {
+          "score": 1,
+          "prediction": "G",
+          "seconds": 11.142,
+          "input": 6094,
+          "output": 349,
+          "total": 6443
+        },
+        "C": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 7.031,
+          "input": 10827,
+          "output": 142,
+          "total": 10969
+        },
+        "D": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 16.69,
+          "input": 10876,
+          "output": 495,
+          "total": 11371
+        }
+      }
+    },
+    {
+      "id": "076-1",
+      "category": "Frame-Only",
+      "skill": "Visual Recognition",
+      "question": "What happened while Butty was making lasagna?",
+      "batch": "pilot",
+      "expected": "B",
+      "frames": [
+        27.298,
+        81.894,
+        136.491,
+        191.087,
+        245.683,
+        300.279,
+        354.876,
+        409.472
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 13.485,
+          "input": 6128,
+          "output": 344,
+          "total": 6472
+        },
+        "B": {
+          "score": 0,
+          "prediction": "D",
+          "seconds": 29.686,
+          "input": 6171,
+          "output": 812,
+          "total": 6983
+        },
+        "C": {
+          "score": 1,
+          "prediction": "B",
+          "seconds": 4.155,
+          "input": 10369,
+          "output": 5,
+          "total": 10374
+        },
+        "D": {
+          "score": 1,
+          "prediction": "B",
+          "seconds": 7.258,
+          "input": 10416,
+          "output": 35,
+          "total": 10451
+        }
+      }
+    },
+    {
+      "id": "090-2",
+      "category": "Frame-Only",
+      "skill": "Visual Recognition",
+      "question": "Depending on the category of the video, how do the demonstrator's left and right correspond to the learner's left and right when learning the dance from the video?",
+      "batch": "pilot",
+      "expected": "A",
+      "frames": [
+        15.785,
+        47.355,
+        78.925,
+        110.495,
+        142.065,
+        173.635,
+        205.205,
+        236.775
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 6.618,
+          "input": 6599,
+          "output": 112,
+          "total": 6711
+        },
+        "B": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 6.846,
+          "input": 6642,
+          "output": 175,
+          "total": 6817
+        },
+        "C": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 7.621,
+          "input": 11377,
+          "output": 83,
+          "total": 11460
+        },
+        "D": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 5.79,
+          "input": 11425,
+          "output": 57,
+          "total": 11482
+        }
+      }
+    },
+    {
+      "id": "639-4",
+      "category": "Frame-Only",
+      "skill": "Basic Counting",
+      "question": "How many oranges are on the orange tree on the right?",
+      "batch": "pilot",
+      "expected": "H",
+      "frames": [
+        20.394,
+        61.181,
+        101.969,
+        142.756,
+        183.544,
+        224.331,
+        265.119,
+        305.906
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "E",
+          "seconds": 5.165,
+          "input": 6692,
+          "output": 73,
+          "total": 6765
+        },
+        "B": {
+          "score": 0,
+          "prediction": "E",
+          "seconds": 8.701,
+          "input": 6738,
+          "output": 119,
+          "total": 6857
+        },
+        "C": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 5.403,
+          "input": 11468,
+          "output": 108,
+          "total": 11576
+        },
+        "D": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 6.283,
+          "input": 11516,
+          "output": 91,
+          "total": 11607
+        }
+      }
+    },
+    {
+      "id": "520-2",
+      "category": "Frame-Only",
+      "skill": "Visual Recognition",
+      "question": "What is the color of the squirrel's tail in the video?",
+      "batch": "pilot",
+      "expected": "A",
+      "frames": [
+        57.938,
+        173.812,
+        289.688,
+        405.562,
+        521.438,
+        637.312,
+        753.188,
+        869.062
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 3.456,
+          "input": 6638,
+          "output": 21,
+          "total": 6659
+        },
+        "B": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 3.656,
+          "input": 6686,
+          "output": 33,
+          "total": 6719
+        },
+        "C": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 5.856,
+          "input": 11420,
+          "output": 22,
+          "total": 11442
+        },
+        "D": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 5.242,
+          "input": 11464,
+          "output": 40,
+          "total": 11504
+        }
+      }
+    },
+    {
+      "id": "752-2",
+      "category": "Change",
+      "skill": "Entity Attribute Change Detection",
+      "question": "In the scene where a small pomegranate tree model appears, what was the first change that occurred to the ground?",
+      "batch": "pilot",
+      "expected": "C",
+      "frames": [
+        57.234,
+        171.703,
+        286.172,
+        400.641,
+        515.109,
+        629.578,
+        744.047,
+        858.516
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "D",
+          "seconds": 7.969,
+          "input": 6195,
+          "output": 216,
+          "total": 6411
+        },
+        "B": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 10.187,
+          "input": 6244,
+          "output": 253,
+          "total": 6497
+        },
+        "C": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 5.491,
+          "input": 10974,
+          "output": 57,
+          "total": 11031
+        },
+        "D": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 5.714,
+          "input": 11022,
+          "output": 74,
+          "total": 11096
+        }
+      }
+    },
+    {
+      "id": "537-4",
+      "category": "Action & Motion",
+      "skill": "Motion Properties Analysis",
+      "question": "When Maverick and Rooster are engaged in low-altitude dogfighting in the canyon, which pilot's aircraft experiences a greater variation in altitude?",
+      "batch": "pilot",
+      "expected": "G",
+      "frames": [
+        24.243,
+        72.729,
+        121.216,
+        169.702,
+        218.188,
+        266.674,
+        315.161,
+        363.647
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 10.105,
+          "input": 7210,
+          "output": 271,
+          "total": 7481
+        },
+        "B": {
+          "score": 1,
+          "prediction": "G",
+          "seconds": 10.479,
+          "input": 7259,
+          "output": 319,
+          "total": 7578
+        },
+        "C": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 6.272,
+          "input": 11990,
+          "output": 90,
+          "total": 12080
+        },
+        "D": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 9.842,
+          "input": 12034,
+          "output": 212,
+          "total": 12246
+        }
+      }
+    },
+    {
+      "id": "568-2",
+      "category": "Action & Motion",
+      "skill": "Temporal Action Localization",
+      "question": "At what point did the athlete first release their grip on the airplane?",
+      "batch": "pilot",
+      "expected": "C",
+      "frames": [
+        35.029,
+        105.086,
+        175.144,
+        245.201,
+        315.259,
+        385.316,
+        455.374,
+        525.431
+      ],
+      "runs": {
+        "A": {
+          "score": 1,
+          "prediction": "C",
+          "seconds": 6.844,
+          "input": 7227,
+          "output": 148,
+          "total": 7375
+        },
+        "B": {
+          "score": 1,
+          "prediction": "C",
+          "seconds": 15.906,
+          "input": 7272,
+          "output": 445,
+          "total": 7717
+        },
+        "C": {
+          "score": 0,
+          "prediction": "D",
+          "seconds": 14.415,
+          "input": 12001,
+          "output": 425,
+          "total": 12426
+        },
+        "D": {
+          "score": 1,
+          "prediction": "C",
+          "seconds": 17.367,
+          "input": 12054,
+          "output": 486,
+          "total": 12540
+        }
+      }
+    },
+    {
+      "id": "627-2",
+      "category": "Change",
+      "skill": "Scene Transformation Detection",
+      "question": "When the blogger was conducting a dry ice nuclear bomb experiment, what were the differences between the successful and failed scenarios?",
+      "batch": "pilot",
+      "expected": "D",
+      "frames": [
+        31.927,
+        95.781,
+        159.634,
+        223.488,
+        287.342,
+        351.196,
+        415.049,
+        478.903
+      ],
+      "runs": {
+        "A": {
+          "score": 1,
+          "prediction": "D",
+          "seconds": 5.466,
+          "input": 7515,
+          "output": 33,
+          "total": 7548
+        },
+        "B": {
+          "score": 1,
+          "prediction": "D",
+          "seconds": 7.812,
+          "input": 7564,
+          "output": 64,
+          "total": 7628
+        },
+        "C": {
+          "score": 1,
+          "prediction": "D",
+          "seconds": 4.855,
+          "input": 12292,
+          "output": 49,
+          "total": 12341
+        },
+        "D": {
+          "score": 1,
+          "prediction": "D",
+          "seconds": 5.055,
+          "input": 12341,
+          "output": 83,
+          "total": 12424
+        }
+      }
+    },
+    {
+      "id": "281-4",
+      "category": "Action & Motion",
+      "skill": "Motion Trajectory Estimation",
+      "question": "When the narration said, \"Honestly, I'd start by catching the cats,\" what was the movement trajectory of the bird shown on screen?",
+      "batch": "pilot",
+      "expected": "E",
+      "frames": [
+        32.438,
+        97.314,
+        162.191,
+        227.067,
+        291.943,
+        356.819,
+        421.696,
+        486.572
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 5.692,
+          "input": 7104,
+          "output": 46,
+          "total": 7150
+        },
+        "B": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 5.845,
+          "input": 7151,
+          "output": 104,
+          "total": 7255
+        },
+        "C": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 4.748,
+          "input": 11886,
+          "output": 54,
+          "total": 11940
+        },
+        "D": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 7.149,
+          "input": 11926,
+          "output": 100,
+          "total": 12026
+        }
+      }
+    },
+    {
+      "id": "043-3",
+      "category": "Action & Motion",
+      "skill": "Fine-Grained Action Recognition",
+      "question": "What action did Nick Woltemade complete?",
+      "batch": "pilot",
+      "expected": "C",
+      "frames": [
+        17.669,
+        53.006,
+        88.344,
+        123.681,
+        159.019,
+        194.356,
+        229.694,
+        265.031
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 14.087,
+          "input": 6638,
+          "output": 431,
+          "total": 7069
+        },
+        "B": {
+          "score": 0,
+          "prediction": "D",
+          "seconds": 10.528,
+          "input": 6688,
+          "output": 242,
+          "total": 6930
+        },
+        "C": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 9.977,
+          "input": 11416,
+          "output": 206,
+          "total": 11622
+        },
+        "D": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 13.724,
+          "input": 11463,
+          "output": 324,
+          "total": 11787
+        }
+      }
+    },
+    {
+      "id": "238-3",
+      "category": "Change",
+      "skill": "Entity Existence Change Detection",
+      "question": "From the footage where the audio says '...during their migrations, but when the seagulls migrate' to the footage where the audio says 'in autumn watch for goals to begin their southbound migrations shortly', what is the change in the number of seagulls?",
+      "batch": "pilot",
+      "expected": "C",
+      "frames": [
+        22.076,
+        66.229,
+        110.381,
+        154.534,
+        198.686,
+        242.839,
+        286.991,
+        331.144
+      ],
+      "runs": {
+        "A": {
+          "score": 1,
+          "prediction": "C",
+          "seconds": 5.507,
+          "input": 7344,
+          "output": 80,
+          "total": 7424
+        },
+        "B": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 5.766,
+          "input": 7394,
+          "output": 125,
+          "total": 7519
+        },
+        "C": {
+          "score": 0,
+          "prediction": "E",
+          "seconds": 19.28,
+          "input": 12125,
+          "output": 669,
+          "total": 12794
+        },
+        "D": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 16.054,
+          "input": 12170,
+          "output": 476,
+          "total": 12646
+        }
+      }
+    },
+    {
+      "id": "653-3",
+      "category": "Change",
+      "skill": "Scene Transformation Detection",
+      "question": "What key scene is revealed when the girl's sleep is disturbed, compared to the previous scene?",
+      "batch": "pilot",
+      "expected": "H",
+      "frames": [
+        16.686,
+        50.059,
+        83.431,
+        116.804,
+        150.176,
+        183.549,
+        216.921,
+        250.294
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "G",
+          "seconds": 15.387,
+          "input": 6343,
+          "output": 454,
+          "total": 6797
+        },
+        "B": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 10.663,
+          "input": 6393,
+          "output": 305,
+          "total": 6698
+        },
+        "C": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 6.958,
+          "input": 11123,
+          "output": 105,
+          "total": 11228
+        },
+        "D": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 8.929,
+          "input": 11172,
+          "output": 181,
+          "total": 11353
+        }
+      }
+    },
+    {
+      "id": "355-2",
+      "category": "Action & Motion",
+      "skill": "Fine-Grained Action Recognition",
+      "question": "In the second act's combat scene, what kind of fight occurred in the corner of the arena?",
+      "batch": "pilot",
+      "expected": "F",
+      "frames": [
+        30.154,
+        90.463,
+        150.772,
+        211.081,
+        271.389,
+        331.698,
+        392.007,
+        452.316
+      ],
+      "runs": {
+        "A": {
+          "score": 1,
+          "prediction": "F",
+          "seconds": 8.657,
+          "input": 7571,
+          "output": 261,
+          "total": 7832
+        },
+        "B": {
+          "score": 1,
+          "prediction": "F",
+          "seconds": 10.267,
+          "input": 7624,
+          "output": 288,
+          "total": 7912
+        },
+        "C": {
+          "score": 1,
+          "prediction": "F",
+          "seconds": 5.005,
+          "input": 12348,
+          "output": 29,
+          "total": 12377
+        },
+        "D": {
+          "score": 1,
+          "prediction": "F",
+          "seconds": 6.84,
+          "input": 12397,
+          "output": 78,
+          "total": 12475
+        }
+      }
+    },
+    {
+      "id": "490-3",
+      "category": "Change",
+      "skill": "Scene Transformation Detection",
+      "question": "What was special about the black team's third goal compared to the second?",
+      "batch": "pilot",
+      "expected": "H",
+      "frames": [
+        27.934,
+        83.801,
+        139.669,
+        195.536,
+        251.404,
+        307.271,
+        363.139,
+        419.006
+      ],
+      "runs": {
+        "A": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 7.081,
+          "input": 7556,
+          "output": 40,
+          "total": 7596
+        },
+        "B": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 3.579,
+          "input": 7604,
+          "output": 57,
+          "total": 7661
+        },
+        "C": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 4.29,
+          "input": 12336,
+          "output": 31,
+          "total": 12367
+        },
+        "D": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 7.107,
+          "input": 12383,
+          "output": 61,
+          "total": 12444
+        }
+      }
+    },
+    {
+      "id": "783-2",
+      "category": "Frame-Only",
+      "skill": "Basic Counting",
+      "question": "How many total shots did Dad take?",
+      "batch": "extension",
+      "expected": "D",
+      "frames": [
+        31.916,
+        95.747,
+        159.578,
+        223.409,
+        287.241,
+        351.072,
+        414.903,
+        478.734
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 8.242,
+          "input": 6937,
+          "output": 157,
+          "total": 7094
+        },
+        "B": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 15.094,
+          "input": 6987,
+          "output": 598,
+          "total": 7585
+        },
+        "C": {
+          "score": 1,
+          "prediction": "D",
+          "seconds": 24.565,
+          "input": 11748,
+          "output": 786,
+          "total": 12534
+        },
+        "D": {
+          "score": 1,
+          "prediction": "D",
+          "seconds": 18.484,
+          "input": 11797,
+          "output": 585,
+          "total": 12382
+        }
+      }
+    },
+    {
+      "id": "547-2",
+      "category": "Frame-Only",
+      "skill": "Visual Recognition",
+      "question": "Among the three people in the cage, who realized first that the T-Rex was inside, and who started to act first?",
+      "batch": "extension",
+      "expected": "A",
+      "frames": [
+        29.64,
+        88.92,
+        148.2,
+        207.48,
+        266.76,
+        326.04,
+        385.32,
+        444.6
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 14.978,
+          "input": 7029,
+          "output": 424,
+          "total": 7453
+        },
+        "B": {
+          "score": 0,
+          "prediction": "G",
+          "seconds": 86.623,
+          "input": 7079,
+          "output": 1863,
+          "total": 8942
+        },
+        "C": {
+          "score": 1,
+          "prediction": "A",
+          "seconds": 10.458,
+          "input": 11838,
+          "output": 191,
+          "total": 12029
+        },
+        "D": {
+          "score": 1,
+          "prediction": "A",
+          "seconds": 6.523,
+          "input": 11886,
+          "output": 106,
+          "total": 11992
+        }
+      }
+    },
+    {
+      "id": "714-2",
+      "category": "Frame-Only",
+      "skill": "Basic Counting",
+      "question": "How many take-away coffee orders appeared in the video?",
+      "batch": "extension",
+      "expected": "G",
+      "frames": [
+        70.2,
+        210.6,
+        351,
+        491.4,
+        631.8,
+        772.2,
+        912.6,
+        1053
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "D",
+          "seconds": 9.825,
+          "input": 6342,
+          "output": 215,
+          "total": 6557
+        },
+        "B": {
+          "score": 0,
+          "prediction": "B",
+          "seconds": 12.811,
+          "input": 6391,
+          "output": 460,
+          "total": 6851
+        },
+        "C": {
+          "score": 0,
+          "prediction": "H",
+          "seconds": 5.033,
+          "input": 11155,
+          "output": 61,
+          "total": 11216
+        },
+        "D": {
+          "score": 0,
+          "prediction": "H",
+          "seconds": 5.613,
+          "input": 11203,
+          "output": 72,
+          "total": 11275
+        }
+      }
+    },
+    {
+      "id": "762-3",
+      "category": "Frame-Only",
+      "skill": "Basic Counting",
+      "question": "In the frozen foods section of the video, how many times does the word \"FREEZE!\" made of ice blocks appear in total?",
+      "batch": "extension",
+      "expected": "A",
+      "frames": [
+        17.538,
+        52.614,
+        87.691,
+        122.767,
+        157.843,
+        192.919,
+        227.996,
+        263.072
+      ],
+      "runs": {
+        "A": {
+          "score": 1,
+          "prediction": "A",
+          "seconds": 19.139,
+          "input": 6589,
+          "output": 360,
+          "total": 6949
+        },
+        "B": {
+          "score": 1,
+          "prediction": "A",
+          "seconds": 3.653,
+          "input": 6634,
+          "output": 55,
+          "total": 6689
+        },
+        "C": {
+          "score": 1,
+          "prediction": "A",
+          "seconds": 29.066,
+          "input": 11399,
+          "output": 566,
+          "total": 11965
+        },
+        "D": {
+          "score": 1,
+          "prediction": "A",
+          "seconds": 7.359,
+          "input": 11448,
+          "output": 191,
+          "total": 11639
+        }
+      }
+    },
+    {
+      "id": "358-3",
+      "category": "Frame-Only",
+      "skill": "Visual Recognition",
+      "question": "At the beginning of the video, there is a scene with several people in blue clothes queuing up. There is a time stamp 11:55 on the screen. What does it say?",
+      "batch": "extension",
+      "expected": "C",
+      "frames": [
+        32.489,
+        97.468,
+        162.447,
+        227.426,
+        292.404,
+        357.383,
+        422.362,
+        487.341
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "D",
+          "seconds": 5.953,
+          "input": 6559,
+          "output": 101,
+          "total": 6660
+        },
+        "B": {
+          "score": 0,
+          "prediction": "D",
+          "seconds": 10.766,
+          "input": 6610,
+          "output": 310,
+          "total": 6920
+        },
+        "C": {
+          "score": 1,
+          "prediction": "C",
+          "seconds": 9.807,
+          "input": 11373,
+          "output": 249,
+          "total": 11622
+        },
+        "D": {
+          "score": 1,
+          "prediction": "C",
+          "seconds": 6.184,
+          "input": 11423,
+          "output": 106,
+          "total": 11529
+        }
+      }
+    },
+    {
+      "id": "794-3",
+      "category": "Change",
+      "skill": "Entity Attribute Change Detection",
+      "question": "Which of the following statements most accurately describes the male protagonist's state in the two scenes shown in the video?",
+      "batch": "extension",
+      "expected": "G",
+      "frames": [
+        33.746,
+        101.237,
+        168.728,
+        236.219,
+        303.711,
+        371.202,
+        438.693,
+        506.184
+      ],
+      "runs": {
+        "A": {
+          "score": 1,
+          "prediction": "G",
+          "seconds": 8.514,
+          "input": 7171,
+          "output": 235,
+          "total": 7406
+        },
+        "B": {
+          "score": 1,
+          "prediction": "G",
+          "seconds": 11.906,
+          "input": 7217,
+          "output": 326,
+          "total": 7543
+        },
+        "C": {
+          "score": 0,
+          "prediction": "H",
+          "seconds": 5.494,
+          "input": 11981,
+          "output": 70,
+          "total": 12051
+        },
+        "D": {
+          "score": 0,
+          "prediction": "H",
+          "seconds": 8.738,
+          "input": 12029,
+          "output": 158,
+          "total": 12187
+        }
+      }
+    },
+    {
+      "id": "549-3",
+      "category": "Change",
+      "skill": "Entity Existence Change Detection",
+      "question": "What makes the first playing card trick distinct compared to the first magic tricks?",
+      "batch": "extension",
+      "expected": "C",
+      "frames": [
+        12.009,
+        36.028,
+        60.047,
+        84.066,
+        108.084,
+        132.103,
+        156.122,
+        180.141
+      ],
+      "runs": {
+        "A": {
+          "score": 1,
+          "prediction": "C",
+          "seconds": 4.052,
+          "input": 6186,
+          "output": 25,
+          "total": 6211
+        },
+        "B": {
+          "score": 1,
+          "prediction": "C",
+          "seconds": 28.382,
+          "input": 6236,
+          "output": 195,
+          "total": 6431
+        },
+        "C": {
+          "score": 1,
+          "prediction": "C",
+          "seconds": 3.771,
+          "input": 10996,
+          "output": 5,
+          "total": 11001
+        },
+        "D": {
+          "score": 1,
+          "prediction": "C",
+          "seconds": 5.206,
+          "input": 11040,
+          "output": 33,
+          "total": 11073
+        }
+      }
+    },
+    {
+      "id": "240-3",
+      "category": "Change",
+      "skill": "Scene Transformation Detection",
+      "question": "As time progresses, how does the scene shot by the blogger in the video change?",
+      "batch": "extension",
+      "expected": "B",
+      "frames": [
+        30.724,
+        92.173,
+        153.622,
+        215.071,
+        276.519,
+        337.968,
+        399.417,
+        460.866
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 86.771,
+          "input": 6333,
+          "output": 2326,
+          "total": 8659
+        },
+        "B": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 83.116,
+          "input": 6381,
+          "output": 916,
+          "total": 7297
+        },
+        "C": {
+          "score": 0,
+          "prediction": "C",
+          "seconds": 13.247,
+          "input": 11140,
+          "output": 369,
+          "total": 11509
+        },
+        "D": {
+          "score": 0,
+          "prediction": "C",
+          "seconds": 13.208,
+          "input": 11188,
+          "output": 316,
+          "total": 11504
+        }
+      }
+    },
+    {
+      "id": "141-2",
+      "category": "Action & Motion",
+      "skill": "Fine-Grained Action Recognition",
+      "question": "Based on the detailed demonstration in the video, when performing the fifth modified exercise at the gym, what is the closest value to the angle formed between the upper arm and forearm at the highest point of the movement?",
+      "batch": "extension",
+      "expected": "A",
+      "frames": [
+        27.671,
+        83.012,
+        138.353,
+        193.694,
+        249.036,
+        304.377,
+        359.718,
+        415.059
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "H",
+          "seconds": 6.544,
+          "input": 6068,
+          "output": 113,
+          "total": 6181
+        },
+        "B": {
+          "score": 0,
+          "prediction": "H",
+          "seconds": 11.655,
+          "input": 6117,
+          "output": 312,
+          "total": 6429
+        },
+        "C": {
+          "score": 0,
+          "prediction": "H",
+          "seconds": 7.049,
+          "input": 10874,
+          "output": 113,
+          "total": 10987
+        },
+        "D": {
+          "score": 0,
+          "prediction": "H",
+          "seconds": 6.336,
+          "input": 10925,
+          "output": 135,
+          "total": 11060
+        }
+      }
+    },
+    {
+      "id": "277-2",
+      "category": "Action & Motion",
+      "skill": "Fine-Grained Action Recognition",
+      "question": "When the red-haired wrestler wearing red shorts rushed into the ring for the save, what main moves did he use to instantly knock down two opponents?",
+      "batch": "extension",
+      "expected": "H",
+      "frames": [
+        28.495,
+        85.485,
+        142.475,
+        199.465,
+        256.455,
+        313.445,
+        370.435,
+        427.425
+      ],
+      "runs": {
+        "A": {
+          "score": 0,
+          "prediction": "A",
+          "seconds": 72.375,
+          "input": 6971,
+          "output": 1535,
+          "total": 8506
+        },
+        "B": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 6.145,
+          "input": 7016,
+          "output": 88,
+          "total": 7104
+        },
+        "C": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 5.493,
+          "input": 11784,
+          "output": 74,
+          "total": 11858
+        },
+        "D": {
+          "score": 1,
+          "prediction": "H",
+          "seconds": 6.235,
+          "input": 11830,
+          "output": 103,
+          "total": 11933
+        }
+      }
+    }
+  ]
+}
