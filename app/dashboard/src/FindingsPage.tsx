@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Alert, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import type { EChartsOption } from 'echarts';
+import { arxivMathExclusionNote, arxivMathItem, summarizeArxivMath } from './ArxivMathPilot';
 import { Chart } from './Chart';
 import { FootnoteReference } from './PageFootnotes';
 import { requestFlash } from './flash';
@@ -31,7 +32,7 @@ const seriesText = (summary: Comparison, mode: Mode, metric: Metric, unit: strin
   .map((group, index) => `${groupsFor(mode)[index].label} ${format(group[metric])}${unit}`).join('、');
 const sectionItems = [
   ['findings-summary', '主要发现'], ['findings-performance', '推理档位'], ['findings-models', '模型对照'],
-  ['findings-repairs', '交互与修复'], ['findings-strategies', '提示与输入'],
+  ['findings-strategies', '提示与输入'], ['findings-language', '语言对照'], ['findings-repairs', '交互与修复'],
   ['findings-collaboration', '协作干扰'], ['findings-boundaries', '适用范围与局限'],
 ] as const;
 
@@ -76,6 +77,7 @@ export function FindingsPage({ data, topData, topError }: { data: Data; topData:
   const topIds = topData ? commonCases(topData).map(item => item.task_id) : [];
   const top = topData ? summarize(topData.runs, topIds) : [];
   const videoCorrect = conditions.map(condition => video.cases.filter(item => item.runs[condition].score === 1).length);
+  const language = summarizeArxivMath();
   const configs = collaborativeConfigKeys[collaborationMode];
   const sceneIds = commonScenarioIds(configs.map(key => collaborative[key]));
   const scenes = configs.map(key => ({ label: collaborativeConfigLabel(key, collaborationMode),
@@ -135,19 +137,6 @@ export function FindingsPage({ data, topData, topError }: { data: Data; topData:
       </div>
     </section>
 
-    <section className="glass-band findings-chapter" data-chart-section="findings-repairs" tabIndex={-1} aria-labelledby="findings-repairs">
-      <h2 id="findings-repairs">交互行为与追加修复结果</h2>
-      <div className="findings-copy">
-        {repairIds.length ? <>
-          <p>追加修复只比较首轮失败后、三档都实际补跑的 {repairIds.length} 道题。最终有通过记录的题数为 {pairedRepairs.map((rows, index) => `${groupsFor('depth')[index].label} ${rows.filter(row => row.status === 'solved').length}/${repairIds.length}`).join('、')}，其中 {sharedSolved} 道题在三档中都最终有通过记录。</p>
-          {repairExample.every(row => row?.firstPass != null) && <p>同一道题的修复过程也可能不同。第 {repairTask} 题首次通过所需的额外修复轮次为 {repairExample.map((row, index) => `${groupsFor('depth')[index].label} ${row!.firstPass} 轮`).join('、')}。这是该题的实际修复记录，不足以据此判断各档位是否存在稳定的优劣。</p>}
-          <p>这些题是首轮失败后被选中补跑的样本，其通过比例不代表全部题目的修复成功率。统计保留了达到上限和中断的案例，尝试次数也不一定等于有效评测次数。首轮通过率、追加修复轮次和最终修复结果仍需分开看。</p>
-        </> : <p>尚无三档共同的追加修复记录，暂不据此分析修复效果。</p>}
-        <p>理解环境交互的成功率，还需要查看动作日志。ALFWorld 的三档成功率虽然接近，但动作是否被环境接受、是否重复尝试，以及成功或失败时的步数分布，仍能反映操作过程的差异。动作被环境接受不等于任务取得进展，比较轨迹时还需考虑控制器和模型通道的差异。</p>
-        <p className="findings-evidence-note"><ExperimentLink dataset="humanevalplus">查看逐题修复轨迹</ExperimentLink> · <ExperimentLink dataset="alfworld">查看环境操作行为</ExperimentLink></p>
-      </div>
-    </section>
-
     <section className="glass-band findings-chapter" data-chart-section="findings-strategies" tabIndex={-1} aria-labelledby="findings-strategies">
       <h2 id="findings-strategies">提示策略与视频输入条件的影响</h2>
       <div className="findings-reading-row findings-substudy">
@@ -179,6 +168,31 @@ export function FindingsPage({ data, topData, topError }: { data: Data; topData:
       </div>
     </section>
 
+    <section className="glass-band findings-chapter" data-chart-section="findings-language" tabIndex={-1} aria-labelledby="findings-language">
+      <h2 id="findings-language">中日英提示词对照<FootnoteReference text={arxivMathExclusionNote} /></h2>
+      <div className="findings-copy">
+        <p>固定 GPT 6.1 Sol High，在 ArXivMath 的 {language.questions} 道题上分别用中文、日语和英文提示，取得 {language.answered}/{language.planned} 次有效作答。</p>
+        {language.gradedQuestions > 0 ? <p>三语均已判分的 {language.gradedQuestions} 道题中，{language.languages.map(row => `${row.label}答对 ${row.correct} 题`).join('、')}，其中 {language.changedQuestions} 道题在三语之间出现判分差异。</p> : <p>暂无三语共同判分的题目。</p>}
+        {language.timeQuestions > 0 && <p>在三语耗时记录齐全的 {language.timeQuestions} 道题上，耗时中位数为{language.languages.map(row => `${row.label} ${format(row.seconds, 1)} 秒`).join('、')}。</p>}
+        {language.tokenQuestions > 0 && <p>在三语 Token 记录齐全的 {language.tokenQuestions} 道题上，总 Token 中位数为{language.languages.map(row => `${row.label} ${format(row.tokens, 0)}`).join('、')}。</p>}
+        <p>各题每种语言仅纳入一次有效作答，结论限于本次抽样与模型配置。</p>
+        <p className="findings-evidence-note"><ExperimentLink dataset={arxivMathItem.id} mode="prompts">查看语言对照的逐题结果</ExperimentLink></p>
+      </div>
+    </section>
+
+    <section className="glass-band findings-chapter" data-chart-section="findings-repairs" tabIndex={-1} aria-labelledby="findings-repairs">
+      <h2 id="findings-repairs">交互行为与追加修复结果</h2>
+      <div className="findings-copy">
+        {repairIds.length ? <>
+          <p>追加修复只比较首轮失败后、三档都实际补跑的 {repairIds.length} 道题。最终有通过记录的题数为 {pairedRepairs.map((rows, index) => `${groupsFor('depth')[index].label} ${rows.filter(row => row.status === 'solved').length}/${repairIds.length}`).join('、')}，其中 {sharedSolved} 道题在三档中都最终有通过记录。</p>
+          {repairExample.every(row => row?.firstPass != null) && <p>同一道题的修复过程也可能不同。第 {repairTask} 题首次通过所需的额外修复轮次为 {repairExample.map((row, index) => `${groupsFor('depth')[index].label} ${row!.firstPass} 轮`).join('、')}。这是该题的实际修复记录，不足以据此判断各档位是否存在稳定的优劣。</p>}
+          <p>这些题是首轮失败后被选中补跑的样本，其通过比例不代表全部题目的修复成功率。统计保留了达到上限和中断的案例，尝试次数也不一定等于有效评测次数。首轮通过率、追加修复轮次和最终修复结果仍需分开看。</p>
+        </> : <p>尚无三档共同的追加修复记录，暂不据此分析修复效果。</p>}
+        <p>理解环境交互的成功率，还需要查看动作日志。ALFWorld 的三档成功率虽然接近，但动作是否被环境接受、是否重复尝试，以及成功或失败时的步数分布，仍能反映操作过程的差异。动作被环境接受不等于任务取得进展，比较轨迹时还需考虑控制器和模型通道的差异。</p>
+        <p className="findings-evidence-note"><ExperimentLink dataset="humanevalplus">查看逐题修复轨迹</ExperimentLink> · <ExperimentLink dataset="alfworld">查看环境操作行为</ExperimentLink></p>
+      </div>
+    </section>
+
     <section className="glass-band findings-chapter" data-chart-section="findings-collaboration" tabIndex={-1} aria-labelledby="findings-collaboration">
       <h2 id="findings-collaboration">协作干扰下的任务表现</h2>
       <div className="findings-direction"><ToggleButtonGroup exclusive size="small" value={collaborationMode} aria-label="协作结果比较方向" onChange={(_, value: Mode | null) => value && setCollaborationMode(value)}><ToggleButton value="depth">思考深度</ToggleButton><ToggleButton value="models">不同模型</ToggleButton></ToggleButtonGroup></div>
@@ -205,8 +219,8 @@ export function FindingsPage({ data, topData, topError }: { data: Data; topData:
         <p><strong>量表与样本。</strong>质量分、测试通过率和环境成功率分别解释，不合并成综合分。结果来自所选题目与有限次运行，未估计总体置信区间；接近满分的任务需要更难样本继续区分。</p>
         <p><strong>比较与归因。</strong>使用共同题目减少了题目组成的差异，但模型版本、批次、裁判和控制器仍可能影响结果。观察到分数、耗时与 Token 同时变化，不等于确认了因果关系。</p>
         <p><strong>资源与可靠性。</strong>记录的请求耗时不等同于首字延迟，Token 未按模型价格换算费用。失败、中断、缺测和未评测分别保留；自动裁判和退化案例仍需人工复核，并在一致配置下增加重复运行。</p>
-        <p><strong>分析范围。</strong>语言对照与五子棋为已归档的扩展实验，本页尚未纳入其分析，可进入<ExperimentLink dataset="arxivmath-trilingual" mode="prompts">语言对照</ExperimentLink>与<ExperimentLink dataset="model-duel" mode="models">五子棋对战</ExperimentLink>查看。历史预实验不纳入上述主要数据集比较。</p>
-        <p className="findings-evidence-note">证据来自仪表盘公开指标、TOP-Bench 配对记录、Video-MME-v2 逐题结果及 collaborative10 场景判定，可通过各节实验入口核查。</p>
+        <p><strong>分析范围。</strong>本页分析使用主要数据集与 ArXivMath 三语实验的结果。历史预实验不纳入上述比较。<ExperimentLink dataset="model-duel" mode="models">查看五子棋对战</ExperimentLink></p>
+        <p className="findings-evidence-note">证据来自仪表盘公开指标、TOP-Bench 配对记录、Video-MME-v2 与 ArXivMath 逐题结果及 collaborative10 场景判定，可通过各节实验入口核查。</p>
       </div>
     </section>
   </article></PageSections>;

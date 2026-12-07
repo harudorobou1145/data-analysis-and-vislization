@@ -12,6 +12,7 @@ import { format, median } from './data';
 import publishedResults from '../../../data/processed/arxivmath/gpt-6.1-sol/results.json';
 
 export const arxivMathItem = { id: 'arxivmath-trilingual', name: '语言对照' };
+export const arxivMathExclusionNote = '原抽样 10 道题，其中 1 道因英文和日语作答超时，已从三语对照中排除。';
 
 const languages = [
   { key: 'zh', label: '中文', color: '#1757aa', tint: '#eaf2fd' },
@@ -46,7 +47,20 @@ const localResult = import.meta.env.DEV
   ? import.meta.glob<PilotResults>('./arxivmath-trilingual-results.json', { eager: true, import: 'default' })['./arxivmath-trilingual-results.json']
   : undefined;
 const sourceResults = localResult?.cases.length ? localResult : publishedResults;
-const result: PilotResults = { ...sourceResults, cases: sourceResults.cases.map((task, index) => ({ ...task, id: index + 1 })) };
+
+function hasAnswer({ answer, answered }: Response) {
+  return answered ?? (answer != null);
+}
+
+// 原始第 35 题的英文和日语请求超时。按来源识别，兼容开发和发布数据的不同题号。
+const includedCases = sourceResults.cases
+  .filter(task => task.source !== '2609.28512')
+  .map((task, index) => ({ ...task, id: index + 1 }));
+const result: PilotResults = {
+  cases: includedCases,
+  answer_count: includedCases.flatMap(task => languages.filter(({ key }) => hasAnswer(task.responses[key]))).length,
+  planned_count: includedCases.length * languages.length,
+};
 
 const overviewHref = `#${new URLSearchParams({ mode: 'prompts', dataset: arxivMathItem.id })}`;
 const recordsHref = `${overviewHref}&view=records`;
@@ -66,7 +80,7 @@ function exportArxivMath(data: PilotResults) {
       paper: task.source,
       language: key,
       language_label: label,
-      answered: response.answered ?? null,
+      answered: hasAnswer(response),
       correct: response.correct,
       seconds: response.seconds,
       input_tokens: input,
@@ -96,7 +110,7 @@ export function ArxivMathOverview() {
   const { matched } = languageScores(result);
   return <section className="dataset-card chart-panel" data-navigable onClick={event => followChartCard(event, overviewHref)}>
     <div className="dataset-card-heading"><div className="dataset-icon"><Languages size={20} aria-hidden="true" /></div>
-      <div><h3><a href={overviewHref}>语言对照 · ArXivMath</a><FootnoteReference text="数学推理 · 中文、日语与英文提示" /></h3></div>
+      <div><h3><a href={overviewHref}>语言对照 · ArXivMath</a><FootnoteReference text={arxivMathExclusionNote} /></h3></div>
       <Tooltip title="查看语言对照"><IconButton component="a" href={overviewHref} aria-label="查看语言对照"><ArrowRight size={19} /></IconButton></Tooltip>
     </div>
     <ChartLegend title="提示语言" shape="bar" items={languageLegend} />
@@ -116,22 +130,52 @@ function metricValue(row: Response, metric: Metric): number | null {
   return input == null || output == null ? null : input + output;
 }
 
-function metricLabel(value: number | null, metric: Metric) {
-  if (value === null) return '缺测';
-  return metric === 'seconds' ? `${format(value, 1)} 秒` : `${format(value, 0)} Token`;
-}
-
-function verdict({ correct, answer, answered }: Response) {
-  if (correct !== null) return correct ? '正确' : '错误';
-  return (answered ?? (answer != null)) ? '待判分' : '缺测';
-}
-
-function ResourceChart({ cases, metric, title }: { cases: Task[]; metric: Metric; title: string }) {
+function languageResources(cases: Task[], metric: Metric) {
   const rows = cases.map(task => ({
     id: String(task.id),
     values: languages.map(({ key }) => metricValue(task.responses[key], metric)),
   }));
   const matched = rows.filter(row => row.values.every(value => value !== null));
+  return {
+    rows,
+    count: matched.length,
+    medians: languages.map((_, index) => median(matched.map(row => row.values[index]))),
+  };
+}
+
+export function summarizeArxivMath() {
+  const { matched, correct } = languageScores(result);
+  const time = languageResources(result.cases, 'seconds');
+  const tokens = languageResources(result.cases, 'total');
+  return {
+    questions: result.cases.length,
+    answered: result.answer_count,
+    planned: result.planned_count,
+    gradedQuestions: matched.length,
+    changedQuestions: matched.filter(task => new Set(languages.map(({ key }) => task.responses[key].correct)).size > 1).length,
+    timeQuestions: time.count,
+    tokenQuestions: tokens.count,
+    languages: languages.map(({ label }, index) => ({
+      label,
+      correct: correct[index],
+      seconds: time.medians[index],
+      tokens: tokens.medians[index],
+    })),
+  };
+}
+
+function metricLabel(value: number | null, metric: Metric) {
+  if (value === null) return '缺测';
+  return metric === 'seconds' ? `${format(value, 1)} 秒` : `${format(value, 0)} Token`;
+}
+
+function verdict(row: Response) {
+  if (row.correct !== null) return row.correct ? '正确' : '错误';
+  return hasAnswer(row) ? '待判分' : '缺测';
+}
+
+function ResourceChart({ cases, metric, title }: { cases: Task[]; metric: Metric; title: string }) {
+  const { rows, count, medians } = languageResources(cases, metric);
   const isTime = metric === 'seconds';
   const unit = isTime ? '秒' : 'Token';
   const option: EChartsOption = {
@@ -178,11 +222,11 @@ function ResourceChart({ cases, metric, title }: { cases: Task[]; metric: Metric
   return <Box>
     <Chart option={option} label={`${title}，按题号比较中文、日语和英文`} height={254} />
     <Box sx={{ mx: { xs: 1, sm: 2 }, p: 1.25, borderRadius: 1.25, bgcolor: '#f1f5fa' }}>
-      <Box sx={{ color: 'text.secondary', fontSize: '0.75rem', mb: 0.75 }}>三语均有记录的 {matched.length} 题 · 中位数</Box>
+      <Box sx={{ color: 'text.secondary', fontSize: '0.75rem', mb: 0.75 }}>三语均有记录的 {count} 题 · 中位数</Box>
       <Box sx={{ display: 'flex', gap: '4px 16px', flexWrap: 'wrap', fontSize: '0.8rem' }}>
         {languages.map(({ key, label, color }, index) =>
           <Box key={key} component="span" sx={{ color, fontVariantNumeric: 'tabular-nums' }}>
-            {label} <strong>{metricLabel(median(matched.map(row => row.values[index])), metric)}</strong>
+            {label} <strong>{metricLabel(medians[index], metric)}</strong>
           </Box>
         )}
       </Box>
@@ -348,7 +392,7 @@ function ArxivMathResults({ result, records, onBack }: { result: PilotResults; r
   }, [records]);
 
   return <div className="language-page">
-    <div className="page-heading"><div><h1>{records ? '语言对照 · 数据详情' : '语言对照'}<DatasetSourceReference datasetId={arxivMathItem.id} /></h1><p>ArXivMath 2026 年 9 月版 · GPT 6.1 Sol · High</p></div>
+    <div className="page-heading"><div><h1>{records ? '语言对照 · 数据详情' : '语言对照'}<DatasetSourceReference datasetId={arxivMathItem.id} /><FootnoteReference text={arxivMathExclusionNote} /></h1><p>ArXivMath 2026 年 9 月版 · GPT 6.1 Sol · High</p></div>
       <Button variant="outlined" className="export-button" startIcon={<ArrowDownToLine size={17} />} onClick={() => exportArxivMath(result)}>导出数据</Button>
     </div>
     {!records && <ContextSection title="实验内容说明">
@@ -360,7 +404,7 @@ function ArxivMathResults({ result, records, onBack }: { result: PilotResults; r
         : <Button startIcon={<ArrowLeft size={16} />} onClick={onBack}>比较总览</Button>}
     </div>
     <div className="summary-strip detail-summary" aria-label="语言对照数据摘要">
-      <div><span>已回收作答 / 计划作答</span><strong>{result.answer_count}<small>/ {result.planned_count}</small></strong></div>
+      <div><span>纳入题目的作答覆盖</span><strong>{result.answer_count}<small>/ {result.planned_count}</small></strong></div>
       <div><span>共同判分 / 题目总数</span><strong>{matched.length}<small>/ {result.cases.length} 题</small></strong></div>
       <div><span>同题判分发生变化</span><strong>{changed}<small>道题</small></strong></div>
       <div><span>提示语言</span><strong>{languages.length}<small>种 · 独立作答</small></strong></div>
