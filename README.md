@@ -1,34 +1,37 @@
 # Cognivis · AI 认知与行为可视分析系统
 
-Cognivis 由 Cognition（认知）与 Visualization（可视化）组合而来，面向 AI 任务表现、推理效率及交互行为的多维可视化分析。
+Cognivis 用于比较 AI 在不同推理档位、模型和提示条件下的任务表现，并结合耗时、Token 消耗和交互记录分析结果。名称由 Cognition（认知）与 Visualization（可视化）组合而来。
 
-前端使用 React、TypeScript、Vite、Material UI 和 ECharts，界面沿用 [Minimal UI Material Kit React](https://github.com/minimal-ui-kit/material-kit-react) 的主题、字体、配色与导航风格。
+前端使用 React、TypeScript、Vite、Material UI 和 ECharts，基于 [Minimal UI Material Kit React](https://github.com/minimal-ui-kit/material-kit-react) 开发，已适配本项目的页面与品牌样式。[品牌素材与使用说明](app/dashboard/public/brand/README.md)包含 SVG、透明 PNG、字标组合和 favicon；品牌配置集中在 `app/dashboard/src/brand/brand.json`。
 
 ## 目录
 
+仓库按指导书分为系统代码、实验数据、案例报告和答辩材料四部分。提交时，外层目录命名为 `学号_姓名_AI对话行为分析_系统`，将学号和姓名替换为实际信息；开发仓库可保留现有目录名。
+
 ```text
-Cognivis/
+学号_姓名_AI对话行为分析_系统/
 ├── README.md
-├── app/
-│   └── dashboard/              前端工程与构建配置
-│       ├── src/                React 页面、统计工具、模板主题
-│       ├── scripts/            指标导出及测试
-│       ├── public/analysis-data.json 脱离原始对话的指标表
-│       └── dist/               构建产物（npm run build 生成）
+├── app/                           可运行系统代码
+│   ├── dashboard/                 前端工程、静态资源与构建配置
+│   └── experiments/               TOP-Bench、五子棋等实验脚本
 ├── data/
-│   ├── raw/<数据集>/<模型>/     原始结果、日志和运行证据
-│   ├── processed/<数据集>/<模型>/ 结构化结果与行为特征
-│   ├── processed/<数据集>/_shared/ 共享题目和跨模型配对
-│   ├── processed/catalog.json  分组记录数
-│   ├── processed/merge_manifest.json 复制文件 SHA256
-│   └── data_dictionary.md
-├── report/                    实验报告与说明
-└── presentation/              答辩材料
+│   ├── raw/                       原始结果、日志和运行证据
+│   ├── processed/                 结构化结果、行为特征与配对数据
+│   └── data_dictionary.md         数据字段、单位与统计约束
+├── report/
+│   ├── README.md                  报告待补说明
+│   └── 案例报告.pdf               待完成后补入
+└── presentation/
+    └── 答辩PPT.pdf
 ```
+
+[数据字典](data/data_dictionary.md)与[答辩 PPT（PDF）](presentation/答辩PPT.pdf)已放在对应位置。[案例报告](report/README.md)尚未完成，正式提交前需补入 `report/案例报告.pdf`。目录树中的报告 PDF 表示预期交付位置，目前不生成占位文件。
+
+`app/dashboard/` 保留现有工程层级，启动、测试与构建命令均在该目录执行。`node_modules`、`dist` 和开发缓存由本地安装或构建生成，不作为源代码交付；需要部署的静态站点可单独通过 `npm run build` 生成。
 
 ## 打开系统
 
-需要 Node.js 22.18+，推荐 Node.js 24。在本目录运行：
+需要 Node.js 22.18+，推荐 Node.js 24。从仓库根目录进入前端工程后运行：
 
 ```powershell
 cd app/dashboard
@@ -36,13 +39,17 @@ npm ci
 npm run dev
 ```
 
-默认访问 `http://127.0.0.1:3039/`，端口占用时以 Vite 输出为准。首次安装依赖需要联网；字体和图表库随构建打包，不使用外部 CDN。
+默认地址为 `http://127.0.0.1:3039/`，端口占用时以 Vite 输出为准。首次安装依赖需要联网；字体和图表库随项目打包，不依赖外部 CDN。查看已归档的实验结果不需要配置模型 API。
 
-系统按三个方向组织比较：思考深度（GPT 6.1 Sol 的 low/high/ultra）、不同模型（GPT 6.1 Sol、GPT 6 Luna、DeepSeek Flash 的 high 档）和提示词策略（TOP-Bench v3、Video-MME-v2、ArXivMath）。总览按数据集展示评分；详情包含评分比较、逐请求折线、评分与耗时/Token 散点、条件统计和请求明细，支持任务类型、共同题目、Token 口径、图例筛选、搜索、CSV 导出和记录抽屉。
+系统按三个方向组织页面：
+
+- **思考深度**：固定 GPT 6.1 Sol，比较 Low、High、Ultra。
+- **不同模型**：固定 High，比较 GPT 6.1 Sol、GPT 6 Luna 和 DeepSeek Flash。
+- **提示词策略**：展示 TOP-Bench v3 的隐私保护策略、Video-MME-v2 的输入条件和 ArXivMath 的提示语言对照。
+
+「比较总览」提供数据集指标和图表预览；各实验详情按任务展示评分、资源消耗或交互过程。「任务说明」介绍实验设计与数据处理方法，「结果与发现」汇总分析结论。页面支持的筛选、记录查看和 CSV 导出随实验类型有所不同。
 
 ## 数据与校验
-
-数据来自 WTY 与 XWB 两组实验记录：前者有 965 条结果索引和 1,974 条请求索引，后者有 1,047 条主体记录。XWB 原始表共 1,092 条，其中包含恢复副本，不能直接作为样本量。各组精确数量见 `data/processed/catalog.json`。
 
 在 `app/dashboard/` 运行：
 
@@ -52,62 +59,72 @@ npm run build
 npm run preview
 ```
 
-开发和构建前会自动从 `data/processed/<数据集>/<模型>/` 导出指标；源数据改变后重启开发服务，或执行 `npm run data` 并刷新。正式数据集的候选池共 1,800 条记录：主观 60 题 600 条、WildBench 200 条、HSS 100 条、HumanEval+ 600 条、ALFWorld 300 条。页面按方向再次筛选，不把候选池总量当作单张图的分母。测试覆盖正式首轮计数、空值、档位、模型名、题目等权和共同题目交集。
+`npm test` 检查正式首轮筛选、缺失值、档位映射、同题等权、共同题目及实验数据的一致性。`npm run build` 先导出指标，再执行类型检查和静态构建；`npm run preview` 用于预览构建结果。部署时使用 `app/dashboard/dist/`。
 
-HSS 的 DeepSeek Flash High 结果沿用逐项 rubric 与 GPT 6.1 Sol High 裁判评分，已完成 20 份回答、20 次主评和 2 次复评的关联审计。前端输入位于 `data/processed/hss/deepseek-flash/`，审计记录见 `data/processed/hss/deepseek-flash/provenance.json`，文件哈希见 `data/processed/supplements/hss_deepseek_20261122_manifest.json`。该批次的官方模型别名、API 日期和客户端版本与其他批次不同，比较时保留这一限制。
+`npm run dev` 和 `npm run build` 都会从 `data/processed/` 导出主指标表与 TOP-Bench 数据，分别写入 `public/analysis-data.json` 和 `public/topbench-data.json`。修改源数据后可重启开发服务，或执行 `npm run data` 并刷新页面。导出、测试和构建不会发起模型请求。
+
+主指标表目前有 1,845 条记录，其中 1,800 条属于下表的五个核心数据集，另有 GSM8K、MT-Bench 预实验记录 45 条。加上 TOP-Bench 的 240 组结果，正式指标记录为 2,040 条；该数量不含视频、语言对照、棋类和协作实验，也不是图表统一使用的分母。同一条 Sol High 记录可用于思考深度和不同模型两个方向，不能将两个方向的数量直接相加。
+
+总览的 CSV 按研究方向汇总多个实验，部分还包含预实验或补充实验；详情页的导出范围以对应按钮和筛选条件为准。实验结果条数、作答次数与 HTTP 请求次数分别统计。`data/processed/catalog.json` 和 `merge_manifest.json` 保留早期数据合并的计数与文件哈希，不代表当前页面的数据总量。
 
 ## 分析口径
 
-- 正式分析取 WTY 的 `phase=formal` 与 XWB 的 `phase=initial`，其余阶段不进入正式主图。
-- 主观分及 HSS 使用原始 0–10 分；客观任务使用已记录的布尔判定折算为 0/100 后计算正确率或成功率。null 不补零。
-- 柱图先将同题重复评分取均值，再按题等权平均。详情默认比较有数据条件的已评分题目交集；未出现的条件仍标为缺测。
-- 按实验口径，HumanEval+ 和 ALFWorld 的 GPT 6.1 Sol 正式首轮 `max` 归入 `ultra`，分别为 100 条和 60 条。原始标签保留在 `rawEffort`，不改源数据，也不推广到其他模型或数据集。
-- 逐请求折线按任务编号、运行编号排序，序号不是时间或训练进步，也不代表各条件的请求一一配对。
-- 输出 Token 已含推理 Token，两者不相加；不同数据源的计时、缓存及模型通道不同，不作为严格同预算比较。
-- 散点表示观测关联，不推断因果。不同数据集不合并为总能力分；主观评分不是官方榜单成绩。
+- 五个核心数据集中，开放任务与 HSS 取 `phase=formal`，HumanEval+ 与 ALFWorld 取 `phase=initial`。预实验、修复过程及其他阶段不混入正式首轮主图。
+- 主观评分与 HSS 使用 0–10 分；HumanEval+、ALFWorld 将已记录的布尔判定转换为 0/100，计算通过率或成功率。缺失值保留为 `null`，不补零。
+- 汇总评分先对同题重复作答取均值，再按题等权平均。核心数据集详情默认比较有数据条件的已评分题目交集；没有记录的条件标为缺测。
+- HumanEval+ 和 ALFWorld 中，GPT 6.1 Sol 正式首轮的原始 `max` 分别有 100 条和 60 条，按本次实验口径归入 `ultra`。原标签保留在 `rawEffort`；该映射不改变源数据，也不适用于其他模型或数据集。
+- 逐请求折线按任务和运行编号组织，横轴序号不表示时间、训练进步或跨条件的一一配对。页面题号用于阅读，原始标识保留在归档中。
+- 推理 Token 属于输出 Token，不重复相加。不同批次的计时方式、缓存和模型通道存在差异，不能视为严格的同预算比较。
+- 散点图描述观测关联，不推断因果。各数据集按自身量表解释，不合并成总能力分；自定义主观评分不等于官方榜单成绩。
 
 ## 数据集与实验
 
-系统使用 5 个正式数据集：
+思考深度与不同模型两个方向的核心对照覆盖以下五个数据集：
 
-| 数据集 | 任务 | 评分口径 |
-| --- | --- | --- |
-| 主观评分 60 题 | 开放任务，60 题混合集 | 模型裁判 0–10 分，同题重复先取均值 |
-| WildBench | 开放任务，v2-hard 20 题 | 自定义模型裁判 0–10 分，非官方榜单 |
-| HSS 多模态 | 图片问答 20 题 | 按准则满足比例折算 0–10 分 |
-| HumanEval+ | Python 函数补全 | Base 与 Plus 均通过记为通过 |
-| ALFWorld | 文本交互家居任务 | 官方环境判定成功率 |
+| 数据集 | 任务 | 评分口径 | 指标记录数 |
+| --- | --- | --- | ---: |
+| 主观评分 60 题 | MT-Bench / BiGGen 开放任务混合集 | 模型裁判 0–10 分，同题重复先取均值 | 600 |
+| WildBench | v2-hard 子集，20 题 | 自定义模型裁判 0–10 分，非官方榜单成绩 | 200 |
+| HSS 多模态 | 图片问答，20 题 | 按满足准则的比例折算为 0–10 分 | 100 |
+| HumanEval+ | Python 函数补全，100 题 | Base 与 Plus 均通过才记为通过 | 600 |
+| ALFWorld | 文本交互家居任务，60 题 | 按官方环境结果判定成功率 | 300 |
 
-思考深度与不同模型两个方向都覆盖这 5 个数据集。提示词策略方向另有 TOP-Bench v3、Video-MME-v2、ArXivMath 三个独立实验，五子棋与协作实验也单独展示。运行记录标为「实验记录」，不与 HTTP 请求数混同；总览统计的正式指标记录共 2,040 条（5 个正式数据集 1,800 条、TOP-Bench 240 条），按源记录计数，同一条 Sol High 记录可能被两个方向引用。
+HSS 比较的是图片题上的实验条件，并非有图与无图对照。DeepSeek Flash High 于 2026-11-22 补测同一批 20 题，使用逐项准则和 GPT 6.1 Sol High 裁判评分；其余四组来自 2026-11-06。补测已核对 20 份回答、20 次主评和 2 次复评的关联，见[审计记录](data/processed/hss/deepseek-flash/provenance.json)与[文件哈希](data/processed/supplements/hss_deepseek_20261122_manifest.json)。API 日期、客户端及上游模型版本不同，比较时需考虑这些批次差异。
 
 ### TOP-Bench 提示词策略实验
 
-TOP-Bench v3 固定 GPT 6.1 Sol High，比较原始提示、TNM 和 CBD 三种策略。题集共 80 道，其中 60 道按 5 个隐私领域 × 4 个难度、每单元 3 题抽取，其余 20 道为基准原始题目；合计 240 组结果、960 次正式 HTTP 请求，全部完成。侧栏路由为 `#mode=prompts&dataset=topbench3`。
+TOP-Bench v3 固定 GPT 6.1 Sol High，比较 Baseline（原始提示）、TNM 和 CBD。当前题集由初始 20 题与扩展 60 题合并而成，按 5 个隐私领域 × 4 档难度分层抽样，合并后每个单元 4 题。80 道题共形成 240 组结果、960 次正式 HTTP 请求。
 
-页面在同一题集上联动展示结果矩阵、完成率—泄漏率散点、工具选择关系图、四阶段请求时间线、配对结果桑基图和指标抽屉；矩阵支持多选，散点和策略指标按共同题目重算。`npm run data` 读取 `data/processed/topbench3/active_visualization.json`，校验后导出到 `public/topbench-data.json`，整理命令见 [实验 README](app/experiments/topbench3/README.md)。导出和构建均为离线操作，不会发起模型请求。
+页面展示结果矩阵、完成率与泄漏率、工具选择关系、四阶段请求时间线、配对结果迁移和实验记录。选题后，联动指标按共同题目重算。工具返回采用静态数据，没有真实外部工具调用；完成度与泄漏由同模型在独立、盲化的上下文中自动评分，仍需人工抽检。
+
+`npm run data` 根据 `data/processed/topbench3/active_visualization.json` 选择当前批次，校验后生成前端数据。实验协议、初始批次及扩展批次的整理方法见 [TOP-Bench 实验说明](app/experiments/topbench3/README.md)；其中执行实验的命令会调用模型，与离线导出不同。
 
 ### Video-MME-v2 提示词策略实验
 
-Video-MME-v2 固定 High 档，在 30 道视频问答题上比较仅字幕、字幕＋策略、字幕＋帧、字幕＋帧＋策略四个条件，共 120 次作答。数据归档在 `data/processed/video-mme-v2/gpt-6.1-sol/results.json`。该实验独立展示，不进入思考深度或不同模型的正式统计。
+Video-MME-v2 固定 GPT 6.1 Sol High，在相同的 30 道视频问答题上比较仅字幕、字幕＋策略、字幕＋帧、字幕＋帧＋策略四个条件，共 120 次作答。评分按模型预测选项是否与参考答案一致判定；该实验不使用 TOP-Bench 的完成度与泄漏率指标。
 
-完成度和泄漏由同模型在独立盲化上下文中自动评分，尚需人工抽检；工具调用为静态返回，真实外部调用数为 0。运行 `node app/dashboard/scripts/import-video-mme.mjs "<原始实验目录>"` 可离线重建，归档只保留题目、判分与开销，不复制视频、图像或完整请求。
+结果位于 `data/processed/video-mme-v2/gpt-6.1-sol/results.json`。如持有原始实验目录，可在仓库根目录运行 `node app/dashboard/scripts/import-video-mme.mjs "<原始实验目录>"`，离线重新提取题目、判分与资源消耗；脚本不复制视频、图像或完整请求。
 
 ### 语言对照与五子棋
 
-语言对照、五子棋与协作实验的结果归档于 `data/processed/`：
+语言、棋类与协作实验单独展示，不计入上述 2,040 条正式指标记录。相关归档均位于 `data/processed/`：
 
-| 数据集 | 结果路径 | 数据内容 |
+| 实验 | 结果路径 | 数据范围 |
 | --- | --- | --- |
-| ArXivMath | `arxivmath/gpt-6.1-sol/results.json` | 10 道三语数学题，28 次作答 |
-| 自编中英数学题 | `bilingual-math/gpt-6.1-sol/results.json` | 6 道题，两种语言的答案判定和开销 |
-| 五子棋 | `gomoku/matchups/results.json` | 3 个模型两两换手 6 局 |
-| 五子棋思考深度 | `gomoku/gpt-6.1-sol/results.json` | Low、High、Ultra 两两换手 6 局 |
-| 协作 | `collaborative/mixed-models/results.json` | 5 种配置 × 10 个场景的二元判定 |
+| ArXivMath 三语对照 | `arxivmath/gpt-6.1-sol/results.json` | 原抽样 10 题，回收 28/30 次作答；当前页面纳入 9 题、27 次作答 |
+| 自编中英数学题 | `bilingual-math/gpt-6.1-sol/results.json` | 6 道题，两种语言，共 12 次作答 |
+| 五子棋模型对战 | `gomoku/matchups/results.json` | 3 个模型两两交换先手，共 6 局 |
+| 五子棋档位对战 | `gomoku/gpt-6.1-sol/results.json` | Low、High、Ultra 两两交换先手，共 6 局 |
+| 协作实验 | `collaborative/mixed-models/results.json` | 5 种配置，每种 10 个场景，记录独做、正常协作及受扰协作判定 |
 
-从 `app/dashboard/` 运行 `node scripts/import-pilot-results.mjs "<本地结果目录>"` 可重新提取两组语言实验及五子棋的公开指标；脚本保留评分、耗时、Token 和棋谱，省略模型回复全文、完整提示词与供应商请求号。
+ArXivMath 原抽样中，来源为 `2609.28512` 的题目因英文和日语作答超时，已从页面的三语对照中整题排除，原始归档仍保留。方向汇总 CSV 目前读取完整归档，也包含该题，分析时应按同一规则排除。协作实验先检查独做能力，再在通过门槛且判定完整的共同场景上比较协作结果，不将未评测记为失败。
 
-五子棋思考深度实验沿用 15×15 空棋盘、黑方先行、无禁手规则，每手使用独立 Codex 会话，工具及委派均关闭；选择 Ultra 时实际发送 `xhigh`，页面沿用 UI 档位名。重复运行会继续未完成的对局。在仓库根目录配置好 Responses 提供方，并把 `<Codex 适配器目录>` 指向包含 `common/codex_client.py` 的目录后运行：
+如持有原始结果目录，可在 `app/dashboard/` 运行 `node scripts/import-pilot-results.mjs "<本地结果目录>"`，重新提取两组语言实验及五子棋的指标与棋谱。导入结果省略模型回复全文、完整提示词和供应商请求号；这些导入脚本用于整理已有结果，不会重新执行实验。
+
+五子棋档位实验采用 15×15 空棋盘、黑方先行、无禁手规则；每手使用独立 Codex 会话，关闭工具和委派。Ultra 在请求中对应 `xhigh`，页面使用实验档位名。重新执行实验需要另行配置 Responses 提供方，并提供包含 `common/codex_client.py` 的适配器目录。在仓库根目录运行：
 
 ```powershell
 python app/experiments/gomoku/run_depth.py --adapter-dir "<Codex 适配器目录>" --work-dir "../gomoku-depth" --publish "data/processed/gomoku/gpt-6.1-sol/results.json"
 ```
+
+该命令会发起模型请求；重复运行会继续工作目录中未完成的对局。
